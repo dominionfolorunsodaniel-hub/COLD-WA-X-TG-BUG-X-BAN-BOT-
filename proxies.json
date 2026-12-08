@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "rotate_on_disconnect": true,
+  "sticky_on_success": true,
+  "list": [
+    { "url": "http://aghssgwr:t32ctb97r72l@45.38.107.97:6014", "label": "UK-London" },
+    { "url": "http://aghssgwr:t32ctb97r72l@64.137.10.153:5803", "label": "DE-Frankfurt" },
+    { "url": "http://aghssgwr:t32ctb97r72l@84.247.60.125:6095", "label": "PL-Warsaw" },
+    { "url": "http://aghssgwr:t32ctb97r72l@38.154.185.97:6370", "label": "US-Piscataway" },
+    { "url": "http://aghssgwr:t32ctb97r72l@64.137.96.74:6641", "label": "ES-Madrid" },
+    { "url": "http://aghssgwr:t32ctb97r72l@198.23.243.226:6361", "label": "US-LA-1" },
+    { "url": "http://aghssgwr:t32ctb97r72l@23.26.71.145:5628", "label": "US-Orem" },
+    { "url": "http://aghssgwr:t32ctb97r72l@198.46.161.42:5092", "label": "US-LA-2" },
+    { "url": "http://aghssgwr:t32ctb97r72l@104.164.49.38:7693", "label": "US-SantaClara" },
+    { "url": "http://aghssgwr:t32ctb97r72l@191.96.254.138:6185", "label": "US-LA-3" }
+  ]
+}

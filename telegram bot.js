@@ -1,6 +1,7 @@
 // =================== FILE: telegram-bot.js ===================
 
 require('dotenv').config()
+require('./support-bot')
 
 const config = require('./config')
 const TelegramBot = require('node-telegram-bot-api')
@@ -12,7 +13,6 @@ const chalk = require('chalk')
 const axios = require('axios')
 
 // ================= BASIC SETUP =================
-
 const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true })
 const TOKEN = process.env.TELEGRAM_TOKEN
 
@@ -33,7 +33,7 @@ const menuPhoto = "https://files.catbox.moe/dmq0kz.jpg"
 
 // ================= PREMIUM CONFIG =================
 
-const PREMIUM_CONTACT = '8638513243'
+const PREMIUM_CONTACT = 'COLDFX26'
 
 const PREMIUM_STARS = {
     monthly: 100,
@@ -41,8 +41,10 @@ const PREMIUM_STARS = {
 }
 
 const PREMIUM_BANK_PRICES = {
-    monthly: 6000,
-    permanent: 15000,
+    starter:  { ngn: 5000,  usd: 5,   label: "Starter",   duration: "1 month" },
+    pro:      { ngn: 15000, usd: 15,  label: "Pro",       duration: "3 months" },
+    elite:    { ngn: 35000, usd: 25,  label: "Elite",     duration: "6 months" },
+    permanent:{ ngn: 150000, usd: 110, label: "Permanent", duration: "Lifetime" }
 }
 
 // ================= BOOT =================
@@ -96,14 +98,10 @@ function getPremiumUsers() {
 }
 
 function isPremiumUser(userId) {
-    const id = String(userId)
-    if (String(id) === String(config.OWNER_ID)) return true
-    const data = getPremiumUsers()
-    const entry = data[id]
-    if (!entry) return false
-    if (entry.permanent) return true
-    if (entry.expiresAt && Date.now() < entry.expiresAt) return true
-    return false
+    const premium = __readPremium();
+    const rec = premium[String(userId)];
+    if (!rec) return false;
+    return !rec.expiresAt || Number(rec.expiresAt) > Date.now();
 }
 
 // ================= RICH MESSAGE HELPERS =================
@@ -265,6 +263,7 @@ async function sendUserMenu(chatId) {
                 { text: "ᴅᴇʟᴘᴀɪʀ", style: "danger", icon_custom_emoji_id: '6120729709954208730', callback_data: "delpair" }
             ],
             [{ text: "ᴘʀᴇᴍɪᴜᴍ ᴀᴄᴄᴇss", style: "success", icon_custom_emoji_id: '5462902520215002477', callback_data: "premium_menu" }],
+            [{ text: "🎧 CONTACT SUPPORT — COLD FX 26", style: "primary", url: "https://t.me/Coldbooking_bot" }],
             [
                 { text: "ᴛʜᴀɴᴋs", style: "primary", icon_custom_emoji_id: '5116159438062879454', callback_data: "thanks" },
                 { text: "ʀᴜɴᴛɪᴍᴇ", style: "primary", icon_custom_emoji_id: '5424609712790315536', callback_data: "runtime" },
@@ -285,10 +284,12 @@ async function sendPremiumMenu(chatId) {
         ['<tg-emoji emoji-id="5258362837411045098">👤</tg-emoji> Permanent', `<b>${PREMIUM_STARS.permanent} ⭐</b>`]
     ])
 
-    const bankTable = richTableHtml('<tg-emoji emoji-id="5238132025323444613">🏦</tg-emoji> ᴘᴀʏ ᴠɪᴀ ʙᴀɴᴋ', [
+    const bankTable = richTableHtml('<tg-emoji emoji-id="5238132025323444613">🏦</tg-emoji> ᴘʀᴇᴍɪᴜᴍ ᴘʟᴀɴs — USD', [
         ['Plan', 'Price'],
-        ['<tg-emoji emoji-id="5258105663359294787">🗓</tg-emoji> 1 Month Access', `<b>₦${PREMIUM_BANK_PRICES.monthly.toLocaleString()}</b>`],
-        ['<tg-emoji emoji-id="5258362837411045098">👤</tg-emoji> Permanent', `<b>₦${PREMIUM_BANK_PRICES.permanent.toLocaleString()}</b>`]
+        ['🟢 Starter — 1 month', `<b>$${PREMIUM_BANK_PRICES.starter.usd}</b>`],
+        ['🔵 Pro — 3 months', `<b>$${PREMIUM_BANK_PRICES.pro.usd}</b>`],
+        ['🟣 Elite — 6 months', `<b>$${PREMIUM_BANK_PRICES.elite.usd}</b>`],
+        ['💎 Permanent', `<b>$${PREMIUM_BANK_PRICES.permanent.usd}</b>`]
     ])
 
     const html = [
@@ -305,7 +306,7 @@ async function sendPremiumMenu(chatId) {
 
     const keyboard = {
         inline_keyboard: [
-            [{ text: "⭐ ᴘᴀʏ ᴠɪᴀ ꜱᴛᴀʀꜱ", style: "primary", callback_data: "premium_stars" }],
+            [{ text: "⭐ Telegram Stars — Coming Soon", style: "primary", callback_data: "premium_stars" }],
             [{ text: "🏦 ᴘᴀʏ ᴠɪᴀ ʙᴀɴᴋ", style: "success", callback_data: "premium_bank" }],
             [{ text: "⬅ ʙᴀᴄᴋ", style: "danger", callback_data: "user_menu" }]
         ]
@@ -353,41 +354,24 @@ async function sendPremiumStars(chatId, telegramId) {
 }
 
 async function sendPremiumBank(chatId, telegramId) {
-    const table = richTableHtml('<tg-emoji emoji-id="5238132025323444613">🏦</tg-emoji> ʙᴀɴᴋ ᴘʀɪᴄᴇꜱ', [
-        ['Plan', 'Price'],
-        ['<tg-emoji emoji-id="5258105663359294787">🗓</tg-emoji> 1 Month Access', `<b>₦${PREMIUM_BANK_PRICES.monthly.toLocaleString()}</b>`],
-        ['<tg-emoji emoji-id="5258362837411045098">👤</tg-emoji> Permanent', `<b>₦${PREMIUM_BANK_PRICES.permanent.toLocaleString()}</b>`]
-    ])
-
-    const html = [
-        `<img src="${menuPhoto}"/>`,
-        `<blockquote><h2><b><tg-emoji emoji-id="5238132025323444613">🏦</tg-emoji> ᴘᴀʏ ᴠɪᴀ ʙᴀɴᴋ</b></h2></blockquote>`,
-        `<hr/>`,
-        `<blockquote>${table}</blockquote>`,
-        `<hr/>`,
-        `<blockquote><ul>` +
-            `<li>ᴅᴍ <a href="https://t.me/${PREMIUM_CONTACT}">@${PREMIUM_CONTACT}</a> ꜰᴏʀ ʙᴀɴᴋ ᴅᴇᴛᴀɪʟꜱ</li>` +
-            `<li>ᴛʀᴀɴꜱꜰᴇʀ ᴛʜᴇ ᴇxᴀᴄᴛ ᴀᴍᴏᴜɴᴛ ꜰᴏʀ ʏᴏᴜʀ ᴘʟᴀɴ</li>` +
-            `<li>ᴛᴀᴋᴇ ᴀ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ ᴏꜰ ᴛʜᴇ ᴛʀᴀɴꜱꜰᴇʀ</li>` +
-            `<li>ꜱᴇɴᴅ ᴛʜᴇ ꜱᴄʀᴇᴇɴꜱʜᴏᴛ ᴛᴏ <a href="https://t.me/${PREMIUM_CONTACT}">@${PREMIUM_CONTACT}</a></li>` +
-            `<li>ɪɴᴄʟᴜᴅᴇ ʏᴏᴜʀ ᴛᴇʟᴇɢʀᴀᴍ ɪᴅ: <code>${escapeHtml(telegramId)}</code></li>` +
-        `</ul></blockquote>`,
-        `<hr/>`,
-        `<blockquote><p><tg-emoji emoji-id="5258057130228849960">✅</tg-emoji> <b>ʏᴏᴜʀ ᴀᴄᴄᴇꜱꜱ ᴡɪʟʟ ʙᴇ ᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴡɪᴛʜɪɴ ᴀ ꜰᴇᴡ ᴍɪɴᴜᴛᴇꜱ.</b></p></blockquote>`,
-        `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ — ᴘʀᴇᴍɪᴜᴍ</footer></blockquote>`
-    ].join('')
-
-    const keyboard = {
-        inline_keyboard: [
-            [{ text: "💬 ᴅᴍ ꜰᴏʀ ᴀᴄᴄᴏᴜɴᴛ", style: "success", url: `https://t.me/${PREMIUM_CONTACT}` }],
-            [
-                { text: "⬅ ᴏᴛʜᴇʀ ᴍᴇᴛʜᴏᴅꜱ", style: "primary", callback_data: "premium_menu" },
-                { text: "🏠 ᴍᴀɪɴ ᴍᴇɴᴜ", style: "primary", callback_data: "user_menu" }
+    const p = PREMIUM_BANK_PRICES
+    const rows = [
+        ["🟢 Starter — 1 month", "$5 USD"],
+        ["🔵 Pro — 3 months", "$15 USD"],
+        ["🟣 Elite — 6 months", "$25 USD"],
+        ["💎 Permanent", "$110 USD"]
+    ]
+    const table = rows.map(([a, b]) => `<b>${a}</b> — ${b}`).join("\n")
+    const text = `<b>💳 Premium Plans</b>\n\n${table}\n\n<blockquote>Prices are in USD. For Nigerian bank transfer, contact @COLDFX26 for the current naira amount before paying. After payment, send proof to @COLDFX26 to activate.</blockquote>`
+    return bot.sendMessage(chatId, text, {
+        parse_mode: "HTML",
+        reply_markup: {
+            inline_keyboard: [
+                [{ text: "📩 DM Admin to Pay", url: "https://t.me/COLDFX26" }],
+                [{ text: "⬅ Back", callback_data: "menu" }]
             ]
-        ]
-    }
-
-    await replaceWithRich(chatId, html, keyboard)
+        }
+    })
 }
 
 // ================= ADMIN STATS =================
@@ -804,6 +788,41 @@ async function runBroadcast(chatId, telegramId) {
     await replaceWithRichText(chatId, html, keyboard)
 }
 
+
+// ================= ADMIN PREMIUM APPROVAL COMMAND =================
+// Usage: /approve USER_ID
+
+bot.onText(/^\/approve(?:@\w+)?\s+(\d+)$/, async (msg, match) => {
+    if (String(msg.from.id) !== String(config.OWNER_ID)) {
+        return bot.sendMessage(msg.chat.id, "⛔ Owner only.");
+    }
+
+    const targetId = String(match[1]);
+    const keys = Object.keys(PREMIUM_BANK_PRICES || {});
+
+    if (keys.length !== 4) {
+        return bot.sendMessage(msg.chat.id, "❌ Expected four Premium plans.");
+    }
+
+    const buttons = keys.map(key => ({
+        text: "💎 " + (PREMIUM_BANK_PRICES[key].label || key),
+        callback_data: "admin_approve_plan:" + targetId + ":" + key
+    }));
+
+    return bot.sendMessage(
+        msg.chat.id,
+        "Choose Premium for user ID: " + targetId,
+        {
+            reply_markup: {
+                inline_keyboard: [
+                    buttons.slice(0, 2),
+                    buttons.slice(2, 4)
+                ]
+            }
+        }
+    );
+});
+
 // ================= CALLBACK HANDLER =================
 
 bot.on("callback_query", async (callbackQuery) => {
@@ -811,6 +830,80 @@ bot.on("callback_query", async (callbackQuery) => {
     const messageId = callbackQuery.message.message_id
     const telegramId = callbackQuery.from.id
     const data = callbackQuery.data
+
+    // COLD_PREMIUM_APPROVAL_FIXED_V1
+    // Owner selects a plan first; access is saved only after selection.
+    if (String(data).startsWith("admin_approve_plan:")) {
+        if (String(telegramId) !== String(config.OWNER_ID)) {
+            try { await bot.answerCallbackQuery(callbackQuery.id, { text: "Owner only." }); } catch {}
+            return;
+        }
+
+        const parts = String(data).split(":");
+        const targetId = parts[1];
+        const planKey = parts[2];
+        const plan = PREMIUM_BANK_PRICES && PREMIUM_BANK_PRICES[planKey];
+
+        if (!/^\d+$/.test(targetId || "") || !plan) {
+            try { await bot.answerCallbackQuery(callbackQuery.id, { text: "Invalid user or plan." }); } catch {}
+            return;
+        }
+
+        try {
+            // Paid tiers use the monthly access period; permanent stays permanent.
+            const rec = __addPremium(String(targetId), planKey);
+
+            // Preserve the exact selected tier name in the canonical premium.json.
+            const premiumData = __readPremium();
+            premiumData[String(targetId)] = {
+                ...rec,
+                plan: planKey,
+                planName: plan.label || planKey,
+                activatedAt: new Date().toISOString(),
+                activatedBy: String(telegramId)
+            };
+
+            __writeJson(__PREMIUM_FILE, premiumData);
+            __syncPremiumUsers();
+
+            const expiry = rec.expiresAt
+                ? new Date(rec.expiresAt).toDateString()
+                : "Never";
+
+            try {
+                await bot.answerCallbackQuery(callbackQuery.id, { text: "Premium activated!" });
+            } catch {}
+
+            await bot.sendMessage(
+                chatId,
+                "✅ Premium activated successfully." +
+                "\n👤 User ID: " + targetId +
+                "\n💎 Plan: " + (plan.label || planKey) +
+                "\n📅 Expires: " + expiry
+            );
+
+            try {
+                await bot.sendMessage(
+                    Number(targetId),
+                    "🎉 Your Premium access has been activated!" +
+                    "\n\n💎 Plan: " + (plan.label || planKey) +
+                    "\n📅 Expires: " + expiry +
+                    "\n\nThank you for choosing COLD FX 26."
+                );
+            } catch {
+                await bot.sendMessage(
+                    chatId,
+                    "⚠️ Premium is active, but I couldn't message the user. They may need to start the bot first."
+                );
+            }
+        } catch (err) {
+            console.error("Premium approval error:", err);
+            try { await bot.answerCallbackQuery(callbackQuery.id, { text: "Could not save Premium." }); } catch {}
+            await bot.sendMessage(chatId, "❌ Activation failed. Check premium.json.");
+        }
+
+        return;
+    }
 
     editState[chatId] = messageId
     console.log(chalk.blue("ᴄᴀʟʟʙᴀᴄᴋ →"), data)
@@ -828,7 +921,38 @@ bot.on("callback_query", async (callbackQuery) => {
         case "listpair": return runMySessions(chatId, telegramId)
         case "admin_stats": return sendAdminStats(chatId)
         case "premium_menu": return sendPremiumMenu(chatId)
-        case "premium_stars": return sendPremiumStars(chatId, telegramId)
+        case "premium_stars": {
+            try {
+                await bot.answerCallbackQuery(callbackQuery.id, {
+                    text: "Telegram Stars payment is coming soon. Please use Bank Payment for now.",
+                    show_alert: true
+                })
+            } catch {}
+            return
+        }
+        
+        case "unban_check": {
+            if (String(telegramId) !== String(OWNER_TG_ID) && !SUDO_IDS.includes(String(telegramId))) {
+                return bot.sendMessage(chatId, "⛔ Owner/sudo only.")
+            }
+            const parts = (msg.text || "").split(" ")
+            const num = (parts[1] || "").replace(/[^0-9]/g, "")
+            if (!num || num.length < 10) {
+                return bot.sendMessage(chatId, "Usage: /unban_check 2348012345678")
+            }
+            const jid = num + "@s.whatsapp.net"
+            let banned = false
+            try {
+                const res = await waSock.onWhatsApp(jid)
+                banned = !res || res.length === 0 || !res[0]?.exists
+            } catch { banned = true }
+            const appeal = "https://faq.whatsapp.com/1072171184871438"
+            const text = banned
+                ? `🔴 <b>${num} appears BANNED</b>\n\nOnly the account owner can appeal via in-app Request Review.\n\nSteps:\n1. Open WhatsApp on the banned phone\n2. Tap "Request review"\n3. Explain the situation, submit\n4. Wait 24h — no expedite\n\n<a href="${appeal}">Official appeal guide</a>`
+                : `🟢 <b>${num} appears ACTIVE</b>\n\nNo ban detected. Account can send/receive normally.`
+            await bot.sendMessage(chatId, text, { parse_mode: "HTML", disable_web_page_preview: true })
+        }
+        break
         case "premium_bank": return sendPremiumBank(chatId, telegramId)
     }
 
@@ -1029,6 +1153,8 @@ bot.onText(/^\/adminmenu$/, async (msg) => {
     await sendAdminMenu(chatId)
 })
 
+
+
 // ================= ERROR HANDLING =================
 
 bot.on("polling_error", (err) => {
@@ -1038,4 +1164,465 @@ bot.on("polling_error", (err) => {
 console.log(chalk.bgBlack.magenta.bold(` ᴄᴏᴅᴇᴅ ʙᴜɢ
 [ꜰʀᴇᴇ ᴍᴏᴅᴇ ᴀᴄᴛɪᴠᴇ — ɴᴏ ᴘʀᴇᴍɪᴜᴍ ʀᴇǫᴜɪʀᴇᴅ]`))
 
+
+// ═════ BAN CHECK (TG) ═════
+const BANCHECK_TG = true
+const BAN_TYPES_TG = { temporary: "⏳ Temporary", permanent: "🔴 Permanent", restricted: "🟡 Restricted", unknown: "⚪ Unknown" }
+const BAN_REASONS_TG = { spam: "Bulk/spam", unofficial: "Unofficial app", automation: "Automation", reports: "Mass reports", newaccount: "New account", repeated: "Repeated", content: "Content", unknown: "Unknown" }
+
+async function tgDetectBan(number) {
+    const digits = String(number).replace(/[^0-9]/g, "")
+    if (!digits || digits.length < 10) return { status: "INVALID", digits }
+    if (!waSock) return { status: "UNKNOWN", digits, error: "WA socket not ready" }
+    const jid = digits + "@s.whatsapp.net"
+    try {
+        const r = await waSock.onWhatsApp(jid)
+        const hit = Array.isArray(r) ? r[0] : r
+        if (hit?.exists) return { status: "ACTIVE", digits, jid }
+    } catch (e) { return { status: "UNKNOWN", digits, error: e.message } }
+    return { status: "BANNED_OR_UNREGISTERED", digits, jid }
+}
+
+function tgBuildAppeal(type, reason, digits) {
+    const num = "+" + digits
+    const R = {
+        spam: `Dear WhatsApp Support Team,\n\nI am writing to request a review of my account associated with phone number ${num}.\n\nI understand that my account may have been flagged for bulk or repetitive messaging. This was not intentional. I have reviewed WhatsApp's Terms of Service and I will only message contacts who have saved my number and expect to hear from me. I have stopped all bulk sending.\n\nPlease review my account and restore access.\n\nThank you,\n[Your Name]`,
+        unofficial: `Dear WhatsApp Support Team,\n\nMy WhatsApp account with phone number ${num} has been banned. I understand this may be because I was using a third-party app.\n\nI was not aware this violated your Terms of Service. I have now uninstalled that app and I am using only the official WhatsApp Messenger. I will not use any unofficial apps again.\n\nPlease review my account and restore access.\n\nThank you,\n[Your Name]`,
+        automation: `Dear WhatsApp Support Team,\n\nI am requesting a review of my WhatsApp account with phone number ${num}, which was recently banned.\n\nI understand that my account may have been flagged for automated activity. I have stopped using all automation tools and I am using WhatsApp only through the official app. I have read the Terms of Service carefully and I will follow them strictly.\n\nPlease review my account and restore access.\n\nThank you,\n[Your Name]`,
+        reports: `Dear WhatsApp Support Team,\n\nMy WhatsApp account with phone number ${num} has been banned, and I believe this may be due to multiple user reports.\n\nI have not engaged in spam, scams, or harassment. I use WhatsApp only to communicate with people I know. I have reviewed your policies and I am committed to following them.\n\nPlease review my account and restore access.\n\nThank you,\n[Your Name]`,
+        newaccount: `Dear WhatsApp Support Team,\n\nMy WhatsApp account with phone number ${num} was recently banned. I understand that new accounts can be flagged for suspicious activity.\n\nI created this account for personal communication only. I have not sent bulk messages, used automation, or violated your Terms of Service.\n\nPlease review my account and restore access.\n\nThank you,\n[Your Name]`,
+        repeated: `Dear WhatsApp Support Team,\n\nI am writing to respectfully request a final review of my WhatsApp account with phone number ${num}.\n\nI take full responsibility for any previous violations. Since the last ban, I have changed my behaviour completely — no automation, no bulk messages, only contacting people who have saved my number.\n\nI am asking for one final chance. I am committed to following your Terms of Service.\n\nThank you,\n[Your Name]`,
+        content: `Dear WhatsApp Support Team,\n\nMy WhatsApp account with phone number ${num} has been banned, and I believe it may be related to content that was reported.\n\nI did not intend to share anything that violates your policies. I have reviewed the Terms of Service and I understand what is not allowed.\n\nPlease review my account and restore access.\n\nThank you,\n[Your Name]`,
+        unknown: `Dear WhatsApp Support Team,\n\nI am writing to request a review of my WhatsApp account with phone number ${num}, which was recently banned.\n\nI believe this may be a mistake. I use WhatsApp only for personal communication and I have not engaged in spam, bulk messaging, or unauthorised apps.\n\nPlease review my account and restore access.\n\nThank you,\n[Your Name]`
+    }
+    return R[reason] || R.unknown
+}
+
+bot.onText(/\/bancheck(?:@\w+)?(?:\s+(.+))?/, async (msg, match) => {
+    const chatId = msg.chat.id
+    const tgId = String(msg.from.id)
+    if (!String(tgId) === String(OWNER_TG_ID) && !SUDO_IDS.includes(tgId)) return
+    const raw = (match[1] || "").trim()
+    if (!raw) return bot.sendMessage(chatId, "Usage: /bancheck 2348012345678")
+    const res = await tgDetectBan(raw)
+    if (res.status === "INVALID") return bot.sendMessage(chatId, "❌ Invalid number")
+    const statusLine = res.status === "ACTIVE" ? "🟢 ACTIVE" : res.status === "BANNED_OR_UNREGISTERED" ? "🔴 BANNED / UNREGISTERED" : "⚪ UNKNOWN"
+    const text = `<b>🔍 Ban Check</b>\n\nNumber: <code>${res.digits}</code>\nStatus: ${statusLine}\n\n${res.status === "BANNED_OR_UNREGISTERED" ? "⚠️ Number not resolving. Generate appeal:\n<code>/appeal " + res.digits + " permanent spam</code>\n\nTypes: temporary | permanent | restricted\nReasons: spam | unofficial | automation | reports | newaccount | repeated | content | unknown" : "✅ Account is active."}`
+    return bot.sendMessage(chatId, text, { parse_mode: "HTML" })
+})
+
+bot.onText(/\/appeal(?:@\w+)?\s+(\S+)\s*(\S*)\s*(\S*)/, async (msg, match) => {
+    const chatId = msg.chat.id
+    const tgId = String(msg.from.id)
+    if (!String(tgId) === String(OWNER_TG_ID) && !SUDO_IDS.includes(tgId)) return
+    const digits = String(match[1] || "").replace(/[^0-9]/g, "")
+    const type = (match[2] || "unknown").toLowerCase()
+    const reason = (match[3] || "unknown").toLowerCase()
+    if (!digits || digits.length < 10) return bot.sendMessage(chatId, "❌ Invalid number")
+    const body = tgBuildAppeal(type, reason, digits)
+    const guide = `<b>📩 Appeal Template</b>\n\nType: <code>${type}</code> · Reason: <code>${reason}</code>\n\n<b>Body:</b>\n<pre>${body}</pre>\n\n<b>How to submit (critical):</b>\n1. Open WhatsApp on the banned phone\n2. Tap \"Request review\" (not \"Contact us\")\n3. Verify with 6-digit SMS code\n4. Paste body above (remove [Your Name])\n5. Submit <b>once</b> — do not resubmit\n6. Wait 24h — do not reinstall or login repeatedly\n\n⚠️ Email support@whatsapp.com is <b>fallback only</b>. In-app review is the only channel that changes the decision.\n⚠️ No \"Request review\" button = final ban. No appeal will work.`
+    return bot.sendMessage(chatId, guide, { parse_mode: "HTML" })
+})
+
+
 module.exports = { bot, config, SESSIONS_ROOT, ITEMS_PER_PAGE }
+
+// ================= OWNER-ONLY PREMIUM APPROVAL (v4) =================
+const __OWNER = "8638513243";
+const __PREMIUM_FILE = require('path').join(__dirname, 'premium.json');
+const __PREMIUM_USERS_FILE = require('path').join(__dirname, 'premium-users.json');
+const __MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
+global.__tgUserCache = global.__tgUserCache || {};
+bot.on('message', (msg) => {
+  try { if (msg?.from?.id && msg?.from?.username) global.__tgUserCache[msg.from.username.toLowerCase()] = msg.from.id; } catch(e) {}
+});
+
+function __isOwner(id) { return String(id) === __OWNER; }
+function __readJson(p, def) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch(e) { return def; } }
+function __writeJson(p, d) { fs.writeFileSync(p, JSON.stringify(d, null, 2)); }
+
+function __readPremium() {
+  const raw = __readJson(__PREMIUM_FILE, {});
+  const out = {};
+  if (Array.isArray(raw)) { for (const id of raw) out[String(id)] = { plan: 'permanent', addedAt: Date.now(), expiresAt: null }; }
+  else if (typeof raw === 'object' && raw !== null) {
+    for (const [id, val] of Object.entries(raw)) {
+      if (val === true) out[id] = { plan: 'permanent', addedAt: Date.now(), expiresAt: null };
+      else if (typeof val === 'object' && val !== null) out[id] = val;
+      else out[id] = { plan: 'permanent', addedAt: Date.now(), expiresAt: null };
+    }
+  }
+  return out;
+}
+
+function __syncPremiumUsers() {
+  const premium = __readPremium();
+  const now = Date.now();
+  const active = [];
+  for (const [id, rec] of Object.entries(premium)) { if (rec.expiresAt && now > rec.expiresAt) continue; active.push(String(id)); }
+  __writeJson(__PREMIUM_USERS_FILE, active);
+  __writeJson(__PREMIUM_FILE, premium);
+  return active;
+}
+
+function __addPremium(id, plan) {
+  const premium = __readPremium();
+  const now = Date.now();
+  const old = premium[String(id)];
+
+  const durations = {
+    monthly: 1,
+    starter: 1,
+    pro: 3,
+    elite: 6
+  };
+
+  let rec;
+
+  if (plan === "permanent") {
+    rec = {
+      plan: "permanent",
+      addedAt: old && old.addedAt ? old.addedAt : now,
+      expiresAt: null
+    };
+  } else {
+    const months = durations[plan];
+    if (!months) throw new Error("Unknown Premium plan: " + plan);
+
+    const oldExpiry = old && old.expiresAt ? Number(old.expiresAt) : 0;
+    const start = oldExpiry > now ? oldExpiry : now;
+
+    rec = {
+      plan: plan,
+      addedAt: old && old.addedAt ? old.addedAt : now,
+      expiresAt: start + (months * __MONTH_MS)
+    };
+  }
+
+  premium[String(id)] = rec;
+  __writeJson(__PREMIUM_FILE, premium);
+  __syncPremiumUsers();
+  return rec;
+}
+
+function __removePremium(id) {
+  const premium = __readPremium();
+  delete premium[String(id)];
+  __writeJson(__PREMIUM_FILE, premium);
+  __syncPremiumUsers();
+}
+
+// ===== PREMIUM EXPIRY + WHATSAPP DISCONNECT =====
+async function __checkPremiumExpiryAndReminders() {
+  const now = Date.now();
+  const premium = __readPremium();
+  let changed = false;
+
+  const thresholds = [
+    { days: 30, lower: 7 },
+    { days: 7, lower: 5 },
+    { days: 5, lower: 1 },
+    { days: 1, lower: 0 }
+  ];
+
+  for (const [id, rec] of Object.entries(premium)) {
+    if (__isOwner(id) || !rec || typeof rec !== "object") continue;
+    if (rec.expiresAt == null) continue;
+
+    let expiry = Number(rec.expiresAt);
+    if (!Number.isFinite(expiry)) expiry = Date.parse(rec.expiresAt);
+    if (!Number.isFinite(expiry)) continue;
+
+    // Expired: disconnect and remove all saved WhatsApp sessions.
+    if (expiry <= now) {
+      const phones = new Set();
+      const prefix = String(id) + "-";
+
+      try {
+        for (const key of activeSockets.keys()) {
+          if (String(key).startsWith(prefix)) {
+            phones.add(String(key).slice(prefix.length));
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const userPath = require("path").join(__dirname, "sessions", String(id));
+        const diskFs = require("fs");
+        if (diskFs.existsSync(userPath)) {
+          for (const phone of diskFs.readdirSync(userPath)) {
+            const full = require("path").join(userPath, phone);
+            if (diskFs.statSync(full).isDirectory()) phones.add(phone);
+          }
+        }
+      } catch (e) {}
+
+      for (const phone of phones) {
+        await disconnectSession(String(id), String(phone)).catch(() => {});
+      }
+
+      if (!rec.expiredNotified) {
+        try {
+          await bot.sendMessage(
+            String(id),
+            "⛔ Your COLD Premium subscription has expired. Your WhatsApp session has been disconnected and its saved pairing credentials removed. Renew Premium to pair again."
+          );
+          rec.expiredNotified = true;
+          changed = true;
+        } catch (e) {}
+      }
+      continue;
+    }
+
+    const daysRemaining = Math.ceil((expiry - now) / (24 * 60 * 60 * 1000));
+    const window = thresholds.find(w => daysRemaining === w.days);
+
+    if (!window) continue;
+
+    rec.reminders = rec.reminders && typeof rec.reminders === "object"
+      ? rec.reminders
+      : {};
+
+    const reminderKey = String(window.days);
+    if (rec.reminders[reminderKey]) continue;
+
+    let message;
+    if (window.days === 30) {
+      message = "⏳ Your COLD Premium subscription expires in 30 days. Renew before expiry to keep your WhatsApp session connected.";
+    } else if (window.days === 7) {
+      message = "⏳ Your COLD Premium subscription expires in 7 days (one week). Renew before expiry to keep your WhatsApp session connected.";
+    } else if (window.days === 5) {
+      message = "⏳ Your COLD Premium subscription expires in 5 days. Renew before expiry to keep your WhatsApp session connected.";
+    } else {
+      message = "⚠️ Your COLD Premium subscription expires tomorrow. Renew now to avoid disconnection.";
+    }
+
+    try {
+      await bot.sendMessage(String(id), message);
+      rec.reminders[reminderKey] = true;
+      changed = true;
+    } catch (e) {}
+  }
+
+  if (changed) {
+    __writeJson(__PREMIUM_FILE, premium);
+    __syncPremiumUsers();
+  }
+}
+
+// Run once after startup, then check hourly.
+if (!global.__COLD_PREMIUM_EXPIRY_TIMER) {
+  global.__COLD_PREMIUM_EXPIRY_TIMER = setInterval(() => {
+    __checkPremiumExpiryAndReminders().catch(e =>
+      console.error("[PREMIUM EXPIRY CHECK]", e.message)
+    );
+  }, 60 * 1000);
+
+  setTimeout(() => {
+    __checkPremiumExpiryAndReminders().catch(e =>
+      console.error("[PREMIUM EXPIRY STARTUP]", e.message)
+    );
+  }, 10000);
+}
+
+
+async function __resolveTarget(identifier) {
+  if (!identifier) return null;
+  if (/^\d+$/.test(identifier)) return String(identifier);
+  const uname = String(identifier).replace(/^@/, '').toLowerCase();
+  if (global.__tgUserCache[uname]) return String(global.__tgUserCache[uname]);
+  try { const chat = await bot.getChat('@' + uname); if (chat?.id) { global.__tgUserCache[uname] = chat.id; return String(chat.id); } } catch(e) {}
+  return null;
+}
+
+// Old duplicate /approve handler disabled: approval must use the plan buttons.
+
+bot.onText(/^\/mypremium(?:@\w+)?$/, async (msg) => {
+  const userId = String(msg.from.id);
+  const premium = __readPremium();
+  const rec = premium[userId];
+
+  if (!rec || (rec.expiresAt && Number(rec.expiresAt) <= Date.now())) {
+    return bot.sendMessage(
+      msg.chat.id,
+      "ℹ️ Your account is currently on the Free plan.\n\nUse /premium to view Premium plans."
+    );
+  }
+
+  const planName = rec.planName || rec.plan || "Premium";
+  const expiry = rec.expiresAt
+    ? new Date(Number(rec.expiresAt)).toDateString()
+    : "Never (Permanent)";
+
+  return bot.sendMessage(
+    msg.chat.id,
+    "💎 Your Premium is active!" +
+    "\n📋 Plan: " + planName +
+    "\n📅 Expires: " + expiry
+  );
+});
+
+bot.onText(/^\/revoke(?:\s+(@?\S+))?$/, async (msg, match) => {
+  const chatId = msg.chat.id;
+  if (!__isOwner(msg.from.id)) return bot.sendMessage(chatId, '❌ Owner only.');
+  if (!match[1]) return bot.sendMessage(chatId, 'Usage: /revoke <id or @username>');
+  const id = await __resolveTarget(match[1]);
+  if (!id) return bot.sendMessage(chatId, `❌ Could not find "${match[1]}".`);
+  try { __removePremium(id); await bot.sendMessage(chatId, `✅ Premium revoked from ${id}`); }
+  catch(e) { await bot.sendMessage(chatId, `❌ ${e.message}`); }
+});
+
+bot.onText(/^\/premiumlist$/, async (msg) => {
+  const chatId = msg.chat.id;
+  if (!__isOwner(msg.from.id)) return bot.sendMessage(chatId, '❌ Owner only.');
+  const premium = __readPremium();
+  const now = Date.now();
+  const active = [], expired = [];
+  for (const [id, rec] of Object.entries(premium)) {
+    const exp = rec.expiresAt ? new Date(rec.expiresAt).toDateString() : 'never';
+    const line = `• ${id} — ${rec.plan} — expires ${exp}`;
+    if (rec.expiresAt && now > rec.expiresAt) expired.push(line); else active.push(line);
+  }
+  let text = '💎 *Active premium users:*\n' + (active.length ? active.join('\n') : 'None');
+  if (expired.length) text += '\n\n⌛ *Expired:*\n' + expired.join('\n');
+  await bot.sendMessage(chatId, text, { parse_mode: 'Markdown' });
+});
+
+bot.onText(/^\/prune$/, async (msg) => {
+  if (!__isOwner(msg.from.id)) return bot.sendMessage(msg.chat.id, '❌ Owner only.');
+  const active = __syncPremiumUsers();
+  await bot.sendMessage(msg.chat.id, `✅ Synced. ${active.length} active premium users.`);
+});
+
+setInterval(() => { try { __syncPremiumUsers(); } catch(e) {} }, 60 * 60 * 1000);
+// =====================================================================
+
+
+
+// ===== COLD RESTRICT MODE PATCH =====
+(() => {
+    const fs = require("fs");
+    const path = require("path");
+
+    const RESTRICT_FILE = path.join(__dirname, "restrict-mode.json");
+    const RESTRICT_OWNER = "8638513243";
+
+    function readRestrictMode() {
+        try {
+            const data = JSON.parse(fs.readFileSync(RESTRICT_FILE, "utf8"));
+            return data.enabled === true;
+        } catch {
+            return false;
+        }
+    }
+
+    function writeRestrictMode(enabled) {
+        fs.writeFileSync(
+            RESTRICT_FILE,
+            JSON.stringify({ enabled: Boolean(enabled) }, null, 2)
+        );
+    }
+
+    // Owner-only command to turn Restrict Mode on or off.
+    bot.onText(/^\/restrict(?:@\w+)?\s+(on|off)$/i, async (msg, match) => {
+        const userId = String(msg.from.id);
+
+        if (userId !== RESTRICT_OWNER) {
+            return bot.sendMessage(
+                msg.chat.id,
+                "⛔ Only the bot owner can change Restrict Mode."
+            );
+        }
+
+        const enabled = match[1].toLowerCase() === "on";
+
+        try {
+            writeRestrictMode(enabled);
+            await bot.sendMessage(
+                msg.chat.id,
+                enabled
+                    ? "🔒 Restrict Mode is now ON. Free users are blocked from commands, pairing, and bot buttons."
+                    : "🔓 Restrict Mode is now OFF. Free users can use the bot again."
+            );
+        } catch (err) {
+            console.error("Could not save Restrict Mode:", err);
+            await bot.sendMessage(msg.chat.id, "❌ Could not save Restrict Mode.");
+        }
+    });
+
+    // Intercept Telegram updates before the existing command and button handlers.
+    if (typeof bot.processUpdate !== "function") {
+        console.error("Restrict Mode: bot.processUpdate is unavailable.");
+        return;
+    }
+
+    const originalProcessUpdate = bot.processUpdate.bind(bot);
+
+    bot.processUpdate = function(update) {
+        try {
+            if (!readRestrictMode() || !update) {
+                return originalProcessUpdate(update);
+            }
+
+            const message = update.message;
+            const callbackQuery = update.callback_query;
+
+            const from = message?.from || callbackQuery?.from;
+            if (!from) {
+                return originalProcessUpdate(update);
+            }
+
+            const userId = String(from.id);
+
+            // Owner and active premium users are never blocked.
+            const premiumRecords = typeof __readPremium === "function" ? __readPremium() : {};
+            const premiumRecord = premiumRecords && premiumRecords[userId];
+            const expiryValue = premiumRecord?.expiresAt;
+            const expiryMs = expiryValue == null || expiryValue === ""
+                ? null
+                : (typeof expiryValue === "number" ? expiryValue : Date.parse(expiryValue));
+            const hasActivePremium = !!premiumRecord &&
+                (expiryMs === null || (!Number.isNaN(expiryMs) && expiryMs > Date.now()));
+
+            if (userId === RESTRICT_OWNER || hasActivePremium) {
+                return originalProcessUpdate(update);
+            }
+
+            const chatId =
+                message?.chat?.id ||
+                callbackQuery?.message?.chat?.id;
+
+            if (callbackQuery?.id) {
+                bot.answerCallbackQuery(callbackQuery.id, {
+                    text: "🔒 Premium access required. Contact @COLDFX26 or @Coldbooking_bot.",
+                    show_alert: true
+                }).catch(() => {});
+            }
+
+            if (chatId) {
+                bot.sendMessage(
+                chatId,
+                "🔒 <b>COLD BOT — PREMIUM ACCESS</b>\n\n" +
+                "The bot is currently restricted to Premium members.\n\n" +
+                "To continue using the bot, please upgrade to Premium.\n\n" +
+                "💎 Premium Contact: @COLDFX26\n" +
+                "🛟 Support Bot: @Coldbooking_bot\n\n" +
+                "If you've already paid, but your Premium access hasn't been activated yet, " +
+                "please contact support and provide your payment proof.\n\n" +
+                "Thank you for supporting COLD.",
+                { parse_mode: "HTML" }
+            ).catch(err => console.error("Restrict notice failed:", err));
+            }
+
+            // Do not pass this update to any existing command, pairing,
+            // or callback handler.
+            return;
+        } catch (err) {
+            console.error("Restrict Mode error:", err);
+            return originalProcessUpdate(update);
+        }
+    };
+
+    console.log("✅ Restrict Mode patch loaded.");
+})();

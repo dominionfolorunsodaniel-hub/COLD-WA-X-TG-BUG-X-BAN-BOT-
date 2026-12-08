@@ -1,0 +1,35 @@
+{
+  "120363391851279037@g.us": {
+    "antilink": false,
+    "antistatus": false,
+    "antispam": false,
+    "antifwd": false,
+    "antibadword": false,
+    "welcome": false,
+    "goodbye": false,
+    "badwords": [],
+    "warns": {}
+  },
+  "120363413665542722@g.us": {
+    "antilink": false,
+    "antistatus": false,
+    "antispam": false,
+    "antifwd": false,
+    "antibadword": false,
+    "welcome": false,
+    "goodbye": false,
+    "badwords": [],
+    "warns": {}
+  },
+  "120363432720967103@g.us": {
+    "antilink": false,
+    "antistatus": false,
+    "antispam": false,
+    "antifwd": false,
+    "antibadword": false,
+    "welcome": false,
+    "goodbye": false,
+    "badwords": [],
+    "warns": {}
+  }
+}

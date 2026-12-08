@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.npmrc
+*.log
+.pre-upgrade-backup/
+*.backup
+*.backup-*
+*.bak
+*.bak-*
+*.before-*
+*.pre-*
