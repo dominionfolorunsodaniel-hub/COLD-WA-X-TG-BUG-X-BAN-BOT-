@@ -1,0 +1,164 @@
+{
+  "android-bomb": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "force close on parse"
+  },
+  "android-ghost": {
+    "mode": "FREEZE",
+    "color": "🟠",
+    "restart_only": false,
+    "note": "freeze on media decode"
+  },
+  "android-ghosttext": {
+    "mode": "BLANK",
+    "color": "⚪",
+    "restart_only": false,
+    "note": "blank render"
+  },
+  "blank-crash": {
+    "mode": "BLANK",
+    "color": "⚪",
+    "restart_only": false,
+    "note": "blank crash"
+  },
+  "blank-freeze": {
+    "mode": "FREEZE",
+    "color": "🟠",
+    "restart_only": false,
+    "note": "freeze + media"
+  },
+  "blank-list": {
+    "mode": "BLANK",
+    "color": "⚪",
+    "restart_only": false,
+    "note": "blank list"
+  },
+  "android-perma": {
+    "mode": "PERMA",
+    "color": "⛧",
+    "restart_only": true,
+    "note": "restart-only perma"
+  },
+  "ios-crash": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "crash"
+  },
+  "ios-delay": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "delayed crash"
+  },
+  "ios-freeze": {
+    "mode": "FREEZE",
+    "color": "🟠",
+    "restart_only": false,
+    "note": "freeze"
+  },
+  "ios-hollow": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "hollow crash"
+  },
+  "ios-poll": {
+    "mode": "FREEZE",
+    "color": "🟠",
+    "restart_only": false,
+    "note": "poll freeze"
+  },
+  "ios-vanish": {
+    "mode": "BLANK",
+    "color": "⚪",
+    "restart_only": false,
+    "note": "vanish blank"
+  },
+  "ios-perma": {
+    "mode": "PERMA",
+    "color": "⛧",
+    "restart_only": true,
+    "note": "restart-only perma"
+  },
+  "group-hijack": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "close on hijack"
+  },
+  "group-haunt": {
+    "mode": "HOME",
+    "color": "🟣",
+    "restart_only": false,
+    "note": "leak to home screen"
+  },
+  "group-lock": {
+    "mode": "FREEZE",
+    "color": "🟠",
+    "restart_only": false,
+    "note": "freeze"
+  },
+  "group-crash": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "group crash"
+  },
+  "group-perma": {
+    "mode": "PERMA",
+    "color": "⛧",
+    "restart_only": true,
+    "note": "restart-only perma"
+  },
+  "sticker-bomb": {
+    "mode": "FREEZE",
+    "color": "🟠",
+    "restart_only": false,
+    "note": "sticker freeze"
+  },
+  "null-bomb": {
+    "mode": "BLANK",
+    "color": "⚪",
+    "restart_only": false,
+    "note": "null blank"
+  },
+  "carousel": {
+    "mode": "HOME",
+    "color": "🟣",
+    "restart_only": false,
+    "note": "home leak via carousel"
+  },
+  "call-bomb": {
+    "mode": "FREEZE",
+    "color": "🟠",
+    "restart_only": false,
+    "note": "call freeze"
+  },
+  "dual-strike": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "dual close"
+  },
+  "triple-blast": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "triple close"
+  },
+  "mega": {
+    "mode": "CLOSE",
+    "color": "🔴",
+    "restart_only": false,
+    "note": "mega close"
+  },
+  "armageddon": {
+    "mode": "HOME",
+    "color": "🟣",
+    "restart_only": false,
+    "note": "armageddon home leak"
+  }
+}

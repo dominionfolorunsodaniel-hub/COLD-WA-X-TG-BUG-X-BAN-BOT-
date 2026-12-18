@@ -51,7 +51,8 @@ function _buildButtons() {
         _makeRow('Group','ɢʀᴏᴜᴘ ʙᴜɢꜱ','Group exploits','.bugmenu group'),
         _makeRow('Extra','ᴇxᴛʀᴀ','Ban / kick / utilities','.bugmenu extra'),
         _makeRow('Blank','ʙʟᴀɴᴋ ʙᴜɢ','Crash / freeze / perma','.bugmenu blank'),
-        _makeRow('Perma','ᴘᴇʀᴍᴀ ʙᴜɢ','Persistent background bug','.bugmenu perma')
+        _makeRow('Perma','ᴘᴇʀᴍᴀ ʙᴜɢ','Persistent background bug','.bugmenu perma'),
+        _makeRow('Invisible','ɪɴᴠɪꜱɪʙʟᴇ ʙᴜɢꜱ','Platform-tagged hidden exploits','.bugmenu invisible')
       ]}]
     })},
     { name: 'quick_reply', buttonParamsJson: JSON.stringify({
@@ -120,7 +121,7 @@ async function _buildBlob(tab, sock) {
 
 async function prebuild(sock, imgUrl) {
   if (imgUrl) _imgUrl = imgUrl;
-  const tabs = ['home','android','ios','group','extra','perma','blank'];
+  const tabs = ['home','android','ios','group','extra','perma','blank','invisible'];
   let n = 0;
   for (const tab of tabs) {
     if (_blobs.has(tab)) continue;
@@ -133,7 +134,7 @@ async function prebuild(sock, imgUrl) {
 
 async function send(sock, from, msg, senderJid, tab, quoted) {
   tab = (tab || 'home').toLowerCase();
-  if (!['home','android','ios','group','extra','perma','blank'].includes(tab)) tab = 'home';
+  if (!['home','android','ios','group','extra','perma','blank','invisible'].includes(tab)) tab = 'home';
 
   const now = Date.now();
   const last = _cooldown.get(senderJid) || 0;
@@ -184,107 +185,152 @@ module.exports = { setRenderer, prebuild, send, invalidate, stats };
 
 // ---- built-in tab texts (used for all non-home tabs) ----
 const TABS_TEXT = {
-  android: `╭⎔ \`ᴀɴᴅʀᴏɪᴅ ʙᴜɢꜱ\`
-友 ☇ .x-ᴅᴇʟᴀʏ <ɴᴜᴍʙᴇʀ>
-友 ☇ .x-ʙʟᴀɴᴋ <ɴᴜᴍʙᴇʀ>
-友 ☇ .xᴛᴏʀᴛ-ᴜɪ <ɴᴜᴍʙᴇʀ>
-友 ☇ .x-ᴄʀᴀꜱʜ <ɴᴜᴍʙᴇʀ>
-╰━━━━━━━━━━━━━━⬣
+  android: `╔⛧ \`ᴀɴᴅʀᴏɪᴅ ʙᴜɢꜱ\`
+⛧ .x-ᴅᴇʟᴀʏ <ɴᴜᴍʙᴇʀ>
+⛧ .x-ʙʟᴀɴᴋ <ɴᴜᴍʙᴇʀ>
+⛧ .xᴛᴏʀᴛ-ᴜɪ <ɴᴜᴍʙᴇʀ>
+⛧ .x-ᴄʀᴀꜱʜ <ɴᴜᴍʙᴇʀ>
+╚═⛧ 666 ⛧═╝
 ʙᴀᴄᴋ → .ʙᴜɢᴍᴇɴᴜ ʜᴏᴍᴇ`,
-  ios: `╭⎔ \`ɪᴏꜱ ʙᴜɢꜱ\`
-友 ☇ .ɪᴏꜱ-ᴅᴇʟᴀʏ <ɴᴜᴍʙᴇʀ>
-友 ☇ .ᴄʀᴀꜱʜ-ɪᴏꜱ <ɴᴜᴍʙᴇʀ>
-友 ☇ .ɪᴏꜱ-ꜰʀᴇᴇᴢᴇ <ɴᴜᴍʙᴇʀ>
-╰━━━━━━━━━━━━━━⬣
+  ios: `╔⛧ \`ɪᴏꜱ ʙᴜɢꜱ\`
+⛧ .ɪᴏꜱ-ᴅᴇʟᴀʏ <ɴᴜᴍʙᴇʀ>
+⛧ .ᴄʀᴀꜱʜ-ɪᴏꜱ <ɴᴜᴍʙᴇʀ>
+⛧ .ɪᴏꜱ-ꜰʀᴇᴇᴢᴇ <ɴᴜᴍʙᴇʀ>
+╚═⛧ 666 ⛧═╝
 ʙᴀᴄᴋ → .ʙᴜɢᴍᴇɴᴜ ʜᴏᴍᴇ`,
-  group: `╭⎔ \`ɢʀᴏᴜᴘ ʙᴜɢꜱ\`
-友 ☇ .x-ɢᴄ <ɢʀᴏᴜᴘɪᴅ>
-友 ☇ .x-ɢᴄ-ᴄʀᴀꜱʜ <ɢʀᴏᴜᴘɪᴅ>
-友 ☇ .x-ɢᴄ-ꜰʀᴇᴇᴢᴇ <ɢʀᴏᴜᴘɪᴅ>
-╰━━━━━━━━━━━━━━⬣
+  group: `╔⛧ \`ɢʀᴏᴜᴘ ʙᴜɢꜱ\`
+⛧ .x-ɢᴄ <ɢʀᴏᴜᴘɪᴅ>
+⛧ .x-ɢᴄ-ᴄʀᴀꜱʜ <ɢʀᴏᴜᴘɪᴅ>
+⛧ .x-ɢᴄ-ꜰʀᴇᴇᴢᴇ <ɢʀᴏᴜᴘɪᴅ>
+╚═⛧ 666 ⛧═╝
 ʙᴀᴄᴋ → .ʙᴜɢᴍᴇɴᴜ ʜᴏᴍᴇ`,
-  extra: `╭⎔ \`ᴇxᴛʀᴀ ᴄᴏᴍᴍᴀɴᴅꜱ\`
-友 ☇ .x-ᴄʀᴀꜱʜ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
-友 ☇ .ɪᴏꜱ-ꜰʀᴇᴇᴢᴇ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
-╰━━━━━━━━━━━━━━⬣
+  extra: `╔⛧ \`ᴇxᴛʀᴀ ᴄᴏᴍᴍᴀɴᴅꜱ\`
+⛧ .x-ᴄʀᴀꜱʜ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
+⛧ .ɪᴏꜱ-ꜰʀᴇᴇᴢᴇ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
+╚═⛧ 666 ⛧═╝
 
-╭⎔ \`ɢᴄ ᴄᴏᴍᴍᴀɴᴅꜱ\`
-友 ☇ .x-ɢᴄ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
-友 ☇ .x-ɢᴄ-ᴄʀᴀꜱʜ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
-友 ☇ .x-ɢᴄ-ꜰʀᴇᴇᴢᴇ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
-友 ☇ .ɢᴄ-ᴏᴡɴᴇʀ-ʙᴀɴ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ] [ꜱᴛᴀɢɢᴇʀ]
-╰━━━━━━━━━━━━━━⬣
+╔⛧ \`ɢᴄ ᴄᴏᴍᴍᴀɴᴅꜱ\`
+⛧ .x-ɢᴄ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
+⛧ .x-ɢᴄ-ᴄʀᴀꜱʜ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
+⛧ .x-ɢᴄ-ꜰʀᴇᴇᴢᴇ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ]
+⛧ .ɢᴄ-ᴏᴡɴᴇʀ-ʙᴀɴ <ɢᴄɪᴅ> [ᴄᴏᴜɴᴛ|ᴀᴜᴛᴏ] [ꜱᴛᴀɢɢᴇʀ]
+╚═⛧ 666 ⛧═╝
 
-╭⎔ \`ʙᴀɴ / ᴋɪᴄᴋ\`
-友 ☇ .ʙᴀɴ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ] [ᴅᴜʀ] [ʀᴇᴀꜱᴏɴ]
-友 ☇ .ʙᴀɴ ᴜɴʙᴀɴ <ɴᴜᴍʙᴇʀ>
-友 ☇ .ᴋɪᴄᴋ @ᴜꜱᴇʀ
-╰━━━━━━━━━━━━━━⬣
+╔⛧ \`ʙᴀɴ / ᴋɪᴄᴋ\`
+⛧ .ʙᴀɴ <ɴᴜᴍʙᴇʀ> [ᴄᴏᴜɴᴛ] [ᴅᴜʀ] [ʀᴇᴀꜱᴏɴ]
+⛧ .ʙᴀɴ ᴜɴʙᴀɴ <ɴᴜᴍʙᴇʀ>
+⛧ .ᴋɪᴄᴋ @ᴜꜱᴇʀ
+╚═⛧ 666 ⛧═╝
 
-╭⎔ \`ᴘᴇʀᴍᴀ ʙᴜɢ\`
-友 ☇ .ᴘᴇʀᴍᴀ-ʙᴜɢ <ɴᴜᴍʙᴇʀ|ɢᴄɪᴅ>
-友 ☇ .ꜱᴛᴏᴘ-ʙᴜɢ <ʟᴀʙᴇʟ>
-友 ☇ .ᴘᴇʀᴍᴀ-ʟɪꜱᴛ
-╰━━━━━━━━━━━━━━⬣
+╔⛧ \`ᴘᴇʀᴍᴀ ʙᴜɢ\`
+⛧ .ᴘᴇʀᴍᴀ-ʙᴜɢ <ɴᴜᴍʙᴇʀ|ɢᴄɪᴅ>
+⛧ .ꜱᴛᴏᴘ-ʙᴜɢ <ʟᴀʙᴇʟ>
+⛧ .ᴘᴇʀᴍᴀ-ʟɪꜱᴛ
+╚═⛧ 666 ⛧═╝
 
-╭⎔ \`ꜱᴄᴀʟɪɴɢ\`
+╔⛧ \`ꜱᴄᴀʟɪɴɢ\`
 100→5ᴍ · 250→30ᴍ · 500→1ʜ
 750→1ʜ30ᴍ · 1000→2ʜ · ᴀᴜᴛᴏ→ʀᴇᴀᴄʜ×10
-╰━━━━━━━━━━━━━━⬣
+╚═⛧ 666 ⛧═╝
 
 ʙᴀᴄᴋ → .ʙᴜɢᴍᴇɴᴜ ʜᴏᴍᴇ`,
-  blank: `╭⎔ \`ʙʟᴀɴᴋ ʙᴜɢ\`
-友 ☇ .blankcrash <num> [count] — WhatsApp hook (swipe dead)
-友 ☇ .blankfreeze <num> [count] — Whole-phone freeze
-友 ☇ .blankperma <num> — Persist until victim reboots
-友 ☇ .blankstop <id|all> — Kill running job
-友 ☇ .blanklist — Active jobs
-╰━━━━━━━━━━━━━━⬣
+  blank: `╔⛧ \`ʙʟᴀɴᴋ ʙᴜɢ\`
+⛧ .blankcrash <num> [count] — WhatsApp hook (swipe dead)
+⛧ .blankfreeze <num> [count] — Whole-phone freeze
+⛧ .blankperma <num> — Persist until victim reboots
+⛧ .blankstop <id|all> — Kill running job
+⛧ .blanklist — Active jobs
+⛧ .perm-blankclick <num> — Newsletter click-bomb (perma)
+⛧ .lock-target <num> — Freeze target client (perma)
+⛧ .call-bomb <num> — Ring + poll storm (perma)
+⛧ .combo-kill <num> — Blankcrash + call + poll combo
+⛧ .combo-kill-status — List active combos
+⛧ .call-bomb-status — List active call-bombs
+⛧ .lock-target-status — List active lock jobs
+⛧ .perm-blankclick-status — List active click jobs
+╚═⛧ 666 ⛧═╝
 count 1-1000 · 1000 = 2h · perma = no cap
 ʙᴀᴄᴋ → .ʙᴜɢᴍᴇɴᴜ ʜᴏᴍᴇ`,
-  perma: `╭⎔ \`ᴘᴇʀᴍᴀ ʙᴜɢ\`
-友 ☇ .ᴘᴇʀᴍᴀ-ʙᴜɢ <ɴᴜᴍʙᴇʀ|ɢᴄɪᴅ>
-友 ☇ .ꜱᴛᴏᴘ-ʙᴜɢ <ʟᴀʙᴇʟ>
-友 ☇ .ᴘᴇʀᴍᴀ-ʟɪꜱᴛ
-╰━━━━━━━━━━━━━━⬣
+  perma: `╔⛧ \`ᴘᴇʀᴍᴀ ʙᴜɢ\`
+⛧ .ᴘᴇʀᴍᴀ-ʙᴜɢ <ɴᴜᴍʙᴇʀ|ɢᴄɪᴅ>
+⛧ .ꜱᴛᴏᴘ-ʙᴜɢ <ʟᴀʙᴇʟ>
+⛧ .ᴘᴇʀᴍᴀ-ʟɪꜱᴛ
+╚═⛧ 666 ⛧═╝
 
 30ꜱ ᴛɪᴄᴋ · 1000 ʀᴇᴘᴏʀᴛꜱ/ᴛɪᴄᴋ
 ᴍᴀx 2ʜ · ᴘᴇʀꜱɪꜱᴛꜱ ᴀᴄʀᴏꜱꜱ ʀᴇꜱᴛᴀʀᴛ
 
 ʙᴀᴄᴋ → .ʙᴜɢᴍᴇɴᴜ ʜᴏᴍᴇ
 
-│ ╭───── 💀 ʀᴇᴀᴘᴇʀ ᴍᴏᴅᴜʟᴇ ─────╮
+│ ╔───── 💀 ʀᴇᴀᴘᴇʀ ᴍᴏᴅᴜʟᴇ ─────╗
 │ │ .reaper-start <num> — Ban loop
 │ │ .reaper-stop — Kill reaper
 │ │ .reaper-status — Live stats
-│ ╰──────────────────────────────╯
+│ ╚──────────────────────────────╝
 
-│ ╭───── ⚡ ᴄʟᴏꜱᴇ ᴍᴏᴅᴜʟᴇ ─────╮
+│ ╔───── ⚡ ᴄʟᴏꜱᴇ ᴍᴏᴅᴜʟᴇ ─────╗
 │ │ .dm-close <num|reply> — DM close
 │ │ .grp-close — Group close
 │ │ .loop-status — Live stats
 │ │ .loop-stop — Kill loop
 │ │ .payload-list — 12 payloads
-│ ╰──────────────────────────────╯
+│ ╚──────────────────────────────╝
 
-│ ╭──── 💀 ꜱᴛɪᴄᴋᴇʀʙᴏᴍʙ ────╮
+│ ╔──── 💀 ꜱᴛɪᴄᴋᴇʀʙᴏᴍʙ ────╗
 │ │ .sbomb-start <num> — DM
 │ │ .sbomb-grp — Group
 │ │ .sbomb-stop — Kill
 │ │ .sbomb-status — Stats
 │ │ .sbomb-variants — List
-│ ╰─────────────────────────╯
+│ ╚─────────────────────────╝
 
-│ ╭──── 🛡️ ꜱᴀꜰᴇ ᴍᴏᴅᴇ ────╮
+│ ╔──── 🛡️ ꜱᴀꜰᴇ ᴍᴏᴅᴇ ────╗
 │ │ .safe-on — Enable guards
 │ │ .safe-off — Disable guards
 │ │ .safe-config — Show config
 │ │ .safe-preflight — Test
-│ ╰───────────────────────╯
+│ ╚───────────────────────╝
 
-│ ╭──── 🔒 ꜱɪʟᴇɴᴄᴇ (ᴏᴛᴘ) ────╮
+│ ╔──── 🔒 ꜱɪʟᴇɴᴄᴇ (ᴏᴛᴘ) ────╗
 │ │ .silence <num> — OTP+call flood
 │ │ .silence-stop — Unlock target
 │ │ .silence-status — Live stats
-│ ╰───────────────────────────╯`
+│ ╚───────────────────────────╝`
 };
+
+
+// ---- INVISIBLE TAB (injected) ----
+try {
+  if (typeof TABS_TEXT === 'object' && TABS_TEXT && !TABS_TEXT['invisible']) {
+    TABS_TEXT['invisible'] = [
+      '╔──( ɪɴᴠɪꜱɪʙʟᴇ ʙᴜɢꜱ )──╗',
+      '║⛧ ᴘʟᴀᴛꜰᴏʀᴍ-ᴛᴀɢɢᴇᴅ',
+      '╚═⛧ 666 ⛧═╝',
+      '',
+      '*[ANDROID] — 3*',
+      '• .android.ghosttext <text>',
+      '  1-sec ephemeral text',
+      '• .android.ghost',
+      '  extended typing loop',
+      '• .android.bomb (reply)',
+      '  reaction flood on quoted msg',
+      '',
+      '*[iOS] — 3*',
+      '• .ios.hollow <text>',
+      '  fake quoted reply',
+      '• .ios.poll <question>',
+      '  silent poll, no tally',
+      '• .ios.vanish <text>',
+      '  silent 1-sec ephemeral',
+      '',
+      '*[GROUP — both OS] — 3*',
+      '• .group.haunt <name>',
+      '  group name flip, reverts 90s',
+      '• .group.presence',
+      '  composing broadcast',
+      '• .group.watch',
+      '  subscribe all members',
+      ''
+    ].join('\n');
+  }
+} catch (_) {}

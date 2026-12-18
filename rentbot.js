@@ -151,6 +151,15 @@ async function startSession(telegramId, phoneNumber, isPremium) {
     const sessionKey = `${telegramId}-${phoneNumber}`;
     manuallyRemovedSessions.delete(sessionKey);
 
+    // pair-in-progress guard — refuse duplicate pair attempts within 90s
+    if (!global.__pairInflight) global.__pairInflight = new Map();
+    const _lastPair = global.__pairInflight.get(sessionKey) || 0;
+    if (Date.now() - _lastPair < 90000) {
+        console.log("[PAIR-GUARD] refuse duplicate — last pair " + Math.round((Date.now()-_lastPair)/1000) + "s ago");
+        return { sock: null, code: null, duplicate: true, waitMs: 90000 - (Date.now() - _lastPair) };
+    }
+    global.__pairInflight.set(sessionKey, Date.now());
+
     // ⚡ FREE MODE — pairing is open to everyone
     // (authorization check removed — anyone can pair)
 
@@ -166,6 +175,21 @@ async function startSession(telegramId, phoneNumber, isPremium) {
 
 await fs.ensureDir(sessionPath);
 
+    // ===== AUTO-HEAL CORRUPT CREDS =====
+    try {
+        const _cp = path.join(sessionPath, "creds.json");
+        if (fs.existsSync(_cp)) {
+            const _c = fs.readJsonSync(_cp);
+            const _ok = (_c.noiseKey && String(_c.noiseKey).length > 20)
+                     && (_c.signedIdentityKey && String(_c.signedIdentityKey).length > 20);
+            if (!_ok && !_c.registered) {
+                console.log("[CREDS] corrupt — wiping " + _cp);
+                fs.removeSync(sessionPath);
+                fs.ensureDirSync(sessionPath);
+            }
+        }
+    } catch (e) { console.log("[CREDS] validate err:", e.message); }
+    // ===== END AUTO-HEAL =====
     const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
     const { version } = await fetchLatestBaileysVersion();
 
@@ -178,22 +202,7 @@ await fs.ensureDir(sessionPath);
         agent: (typeof _px.getProxyAgent === "function" ? _px.getProxyAgent() : null) || undefined,
         markOnlineOnConnect: false,
         syncFullHistory: false,
-        browser: (() => {
-            try {
-                const UA = require("user-agents");
-                const ua = new UA({ deviceCategory: "desktop" });
-                const parts = ua.userAgent.match(/(Windows NT [\d.]+|Macintosh; Intel Mac OS X [\d_.]+|X11; Linux x86_64)/);
-                const os = parts ? parts[1] : "Macintosh; Intel Mac OS X 10_15_7";
-                const br = ua.userAgent.includes("Firefox") ? "Firefox" : ua.userAgent.includes("Edg") ? "Edge" : "Chrome";
-                const v = ua.userAgent.match(/(Chrome|Firefox|Edg)\/([\d.]+)/);
-                return [os, br, v ? v[2] : "120.0.0"];
-            } catch (e) {
-                const _os = ["Mac OS", "Windows", "Ubuntu"];
-                const _br = ["Chrome", "Firefox", "Safari"];
-                const _vr = ["119.0.0", "120.0.0", "121.0.0"];
-                return [_os[Math.floor(Math.random()*3)], _br[Math.floor(Math.random()*3)], _vr[Math.floor(Math.random()*3)]];
-            }
-        })(),
+        browser: ["Ubuntu", "Chrome", "22.04.4"],
         generateHighQualityLinkPreview: false,
         defaultQueryTimeoutMs: 60000
     });
@@ -228,7 +237,7 @@ await fs.ensureDir(sessionPath);
     const Asura = require("./daniel");
     await Asura(sock, { isPremium });
 
-    sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
+sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
 
         if (connection === "open") {
             console.log("✅ CONNECTED:", phoneNumber);
@@ -277,6 +286,10 @@ await fs.ensureDir(sessionPath);
                 return;
             }
 
+            if (!state.creds.registered) {
+                console.log("[RECONNECT] skip — creds not registered (no pair done yet)");
+                return;
+            }
             console.log("🔄 Reconnecting...");
             setTimeout(() => {
                 if (!manuallyRemovedSessions.has(sessionKey)) {
@@ -292,13 +305,70 @@ await fs.ensureDir(sessionPath);
         }
     });
 
-    // Request pairing only if not already registered
+    // SAFE PAIRING CONNECTION CHECK
     let code = null;
 
     if (!state.creds.registered) {
-        await new Promise(r => setTimeout(r, 2000));
-        code = await sock.requestPairingCode(phoneNumber);
-        console.log("🕊️ Pair Code:", code);
+        const ws = sock.ws;
+
+        if (!ws) {
+            throw new Error("WhatsApp WebSocket unavailable.");
+        }
+
+        await new Promise((resolve, reject) => {
+            if (ws.readyState === 1) return resolve();
+
+            let settled = false;
+            let timer;
+
+            const cleanup = () => {
+                clearTimeout(timer);
+                ws.removeListener("open", onOpen);
+                ws.removeListener("close", onClose);
+                ws.removeListener("error", onError);
+            };
+
+            const finish = (err) => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                err ? reject(err) : resolve();
+            };
+
+            const onOpen = () => finish();
+            const onClose = () => finish(
+                new Error("WhatsApp connection closed before pairing.")
+            );
+            const onError = (err) => finish(err);
+
+            timer = setTimeout(() => finish(
+                new Error("WhatsApp connection timed out.")
+            ), 45000);
+
+            ws.once("open", onOpen);
+            ws.once("close", onClose);
+            ws.once("error", onError);
+
+            if (ws.readyState === 1) finish();
+        });
+
+        try {
+            // Wait for server "pair-device" readiness before requesting code.
+            // This is the real fix for "incorrect code" — premature request = dead code.
+            await new Promise(r => setTimeout(r, 2500));
+            code = await sock.requestPairingCode(phoneNumber);
+            console.log("🕊️ Pair Code:", code);
+        } catch (err) {
+            console.error("[PAIRING ERROR] first try:", err.message);
+            try {
+                await new Promise(r => setTimeout(r, 1500));
+                code = await sock.requestPairingCode(phoneNumber);
+                console.log("🕊️ Pair Code (retry):", code);
+            } catch (err2) {
+                console.error("[PAIRING ERROR] retry failed:", err2.message);
+                throw new Error("Pairing failed after retry: " + err2.message);
+            }
+        }
     }
 
     return { sock, code };
@@ -374,6 +444,13 @@ async function restoreSessions() {
 
         for (const phoneNumber of phoneNumbers) {
             console.log("♻️ Restoring session:", telegramId, phoneNumber);
+
+            // guard: never auto-pair on boot — only restore already-registered sessions
+            const _sessPath = path.join(userPath, phoneNumber);
+            if (!isSessionRegistered(_sessPath)) {
+                console.log("[RESTORE] skip unregistered:", telegramId, phoneNumber);
+                continue;
+            }
 
             try {
                 if (premiumExpiredForUser(telegramId)) {

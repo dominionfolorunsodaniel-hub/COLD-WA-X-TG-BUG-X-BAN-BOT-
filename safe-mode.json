@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "minAccountAgeHours": 0,
+  "dailyCapPerSession": 500,
+  "errorSpikePercent": 40,
+  "errorSpikeMinSamples": 30,
+  "requireConfirm": false,
+  "confirmWindowSec": 30
+}
