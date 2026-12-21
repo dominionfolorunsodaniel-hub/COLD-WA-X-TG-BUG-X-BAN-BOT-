@@ -14,6 +14,8 @@ const axios = require('axios')
 
 // ================= BASIC SETUP =================
 const gateRef = require('./gate-ref');
+const newUser = require('./newuser');
+require('./tg_extra')(bot, { activeSockets, newUser, config });
 const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true })
 const TOKEN = process.env.TELEGRAM_TOKEN
 
@@ -42,10 +44,10 @@ const PREMIUM_STARS = {
 }
 
 const PREMIUM_BANK_PRICES = {
-    starter:  { ngn: 5000,  usd: 5,   label: "Starter",   duration: "1 month" },
-    pro:      { ngn: 15000, usd: 15,  label: "Pro",       duration: "3 months" },
-    elite:    { ngn: 35000, usd: 25,  label: "Elite",     duration: "6 months" },
-    permanent:{ ngn: 150000, usd: 110, label: "Permanent", duration: "Lifetime" }
+    pro:      { ngn: 3000,  usd: 2,  label: "PRO",       duration: "1 month" },
+    elite:    { ngn: 8000,  usd: 5,  label: "ELITE",     duration: "1 month" },
+    reseller: { ngn: 15000, usd: 10, label: "RESELLER",  duration: "1 month" },
+    god:      { ngn: 20000, usd: 12, label: "GOD",       duration: "Lifetime" }
 }
 
 // ================= BOOT =================
@@ -107,15 +109,23 @@ function isPremiumUser(userId) {
 
 // ================= RICH MESSAGE HELPERS =================
 
+const _ENABLE_RICH = process.env.ENABLE_RICH_MESSAGES === 'true'
+let _richFailLogged = false
 async function sendRichMessage(chatId, html, replyMarkup = null) {
+    if (!_ENABLE_RICH) { throw new Error('rich disabled') }
     const payload = { chat_id: chatId, rich_message: { html } }
     if (replyMarkup) payload.reply_markup = replyMarkup
-    const response = await axios.post(
-        `https://api.telegram.org/bot${TOKEN}/sendRichMessage`,
-        payload,
-        { timeout: 20000 }
-    )
-    return response.data.result
+    try {
+        const response = await axios.post(
+            `https://api.telegram.org/bot${TOKEN}/sendRichMessage`,
+            payload,
+            { timeout: 4000 }
+        )
+        return response.data.result
+    } catch (e) {
+        if (!_richFailLogged) { _richFailLogged = true; console.log('[rich] disabled after first fail:', e.message) }
+        throw e
+    }
 }
 
 function richTableHtml(title, rows) {
@@ -189,6 +199,35 @@ async function replaceWithRichText(chatId, html, keyboard) {
 bot.onText(/^\/start$/, async (msg) => {
     const chatId = msg.chat.id
     const telegramId = msg.from.id
+
+    // ═══ v13: new user notification + welcome ═══
+    try {
+        const _rec = newUser.checkNew(msg);
+        if (_rec) {
+            const _total = newUser.count();
+            if (String(telegramId) !== String(config.OWNER_ID)) {
+                bot.sendMessage(config.OWNER_ID,
+                    "🆕 *NEW USER JOINED* ⛧\n\n" +
+                    newUser.formatUser(_rec) + "\n\n" +
+                    "👥 total users: *" + _total + "*",
+                    { parse_mode: 'Markdown' }
+                ).catch(() => {});
+            }
+            bot.sendMessage(chatId,
+                "👋 *Welcome to COLD BOT* ⛧\n\n" +
+                "You're in. Here's what you can do:\n\n" +
+                "• /menu — main menu\n" +
+                "• /pair — connect a WhatsApp number\n" +
+                "• /premium — plans + prices\n" +
+                "• /mypremium — your premium status\n" +
+                "• /refer <code> — invite friends\n" +
+                "• /myrefer — your referral stats\n" +
+                "• /leaderboard — top inviters\n\n" +
+                "Type /menu to begin.",
+                { parse_mode: 'Markdown' }
+            ).catch(() => {});
+        }
+    } catch (e) { console.error('[newuser]', e.message); }
 
     if (String(telegramId) === String(config.OWNER_ID)) {
         await sendAdminMenu(chatId)
@@ -1490,6 +1529,16 @@ bot.onText(/^\/premiumlist$/, async (msg) => {
   await bot.sendMessage(chatId, text, { parse_mode: 'Markdown' });
 });
 
+bot.onText(/^\/users(?:@\w+)?(?:\s+(\d+))?$/, async (msg, match) => {
+    if (!__isOwner(msg.from.id)) return bot.sendMessage(msg.chat.id, 'owner only.');
+    const n = Math.min(parseInt(match[1] || '20', 10) || 20, 50);
+    const all = newUser.listAll().slice(0, n);
+    const total = newUser.count();
+    if (!all.length) return bot.sendMessage(msg.chat.id, 'no users tracked yet.');
+    const lines = all.map((u, i) => (i+1) + '. ' + ([u.firstName, u.lastName].filter(Boolean).join(' ') || 'Unknown') + ' — ' + (u.username ? '@' + u.username : 'no @') + ' — ' + u.id);
+    await bot.sendMessage(msg.chat.id, '👥 USERS (latest ' + all.length + ' of ' + total + ')\n\n' + lines.join('\n'));
+});
+
 bot.onText(/^\/prune$/, async (msg) => {
   if (!__isOwner(msg.from.id)) return bot.sendMessage(msg.chat.id, '❌ Owner only.');
   const active = __syncPremiumUsers();
@@ -1507,7 +1556,7 @@ setInterval(() => { try { __syncPremiumUsers(); } catch(e) {} }, 60 * 60 * 1000)
     const path = require("path");
 
     const RESTRICT_FILE = path.join(__dirname, "restrict-mode.json");
-    const RESTRICT_OWNER = "8638513243";
+    const RESTRICT_OWNER = process.env.OWNER_ID || "8638513243";
 
     function readRestrictMode() {
         try {
