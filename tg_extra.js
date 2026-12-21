@@ -30,6 +30,7 @@ module.exports = function registerTgExtra(bot, opts) {
       '💎 PREMIUM\n' +
       '/premium — plans & prices\n' +
       '/buy — payment details\n' +
+      '/gift — owner only: gift premium\n' +
       '/refer <code> — bind a referral\n' +
       '/myrefer — your referral stats\n' +
       '/leaderboard — top inviters\n\n' +

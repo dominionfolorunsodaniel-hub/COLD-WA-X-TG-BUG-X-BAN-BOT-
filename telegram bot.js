@@ -1279,6 +1279,112 @@ bot.onText(/\/appeal(?:@\w+)?\s+(\S+)\s*(\S*)\s*(\S*)/, async (msg, match) => {
 })
 
 
+
+// ================= GIFT PREMIUM (v17) =================
+
+bot.onText(/^\/gift(?:@\w+)?(?:\s+(.+))?$/, async (msg, match) => {
+  const chatId = msg.chat.id
+  if (!__isOwner(msg.from.id)) return bot.sendMessage(chatId, '❌ Owner only.').catch(() => {})
+  const raw = (match[1] || '').trim()
+  if (!raw) {
+    return bot.sendMessage(chatId,
+      '⛧ GIFT PREMIUM\n\n' +
+      'Usage:\n' +
+      '/gift <id> <days>        → PRO for N days\n' +
+      '/gift <id> <tier> <days> → custom tier for N days\n' +
+      '/gift <id> god           → GOD permanent\n\n' +
+      'Tiers: pro · elite · reseller · god\n' +
+      'Days: 1-3650\n\n' +
+      'Examples:\n' +
+      '/gift 8638513243 7\n' +
+      '/gift 8638513243 elite 30\n' +
+      '/gift 8638513243 god'
+    ).catch(() => {})
+  }
+
+  const parts = raw.split(/\s+/)
+  const target = parts[0].replace(/\D/g, '')
+  if (!target || target.length < 5) return bot.sendMessage(chatId, '❌ invalid user id').catch(() => {})
+
+  let tier = 'pro'
+  let days = null
+
+  if (parts.length === 2) {
+    const a1 = parts[1].toLowerCase()
+    if (a1 === 'god' || a1 === 'permanent') { tier = 'god'; days = null }
+    else { const d = parseInt(parts[1], 10); if (isNaN(d)) return bot.sendMessage(chatId, '❌ invalid days').catch(() => {}); days = d }
+  } else if (parts.length >= 3) {
+    tier = parts[1].toLowerCase()
+    if (tier === 'god' || tier === 'permanent') { tier = 'god'; days = null }
+    else { days = parseInt(parts[2], 10) }
+  }
+
+  if (!['pro','elite','reseller','god'].includes(tier)) return bot.sendMessage(chatId, '❌ invalid tier — pro / elite / reseller / god').catch(() => {})
+  if (tier !== 'god' && (!days || isNaN(days) || days < 1 || days > 3650)) return bot.sendMessage(chatId, '❌ days must be 1-3650').catch(() => {})
+
+  const now = Date.now()
+  const expiresAt = tier === 'god' ? null : now + days * 86400000
+  const premium = __readPremium()
+  const old = premium[String(target)]
+  const planForFile = tier === 'god' ? 'permanent' : tier
+
+  premium[String(target)] = {
+    plan: planForFile,
+    tier: tier,
+    addedAt: old && old.addedAt ? old.addedAt : now,
+    expiresAt: expiresAt,
+    planName: tier.toUpperCase() + (tier === 'god' ? '' : ' · ' + days + 'd'),
+    activatedAt: new Date().toISOString(),
+    activatedBy: String(msg.from.id),
+    gifted: true,
+  }
+
+  __writeJson(__PREMIUM_FILE, premium)
+  __syncPremiumUsers()
+
+  const expStr = expiresAt ? new Date(expiresAt).toISOString().slice(0, 10) : 'never'
+  const durStr = tier === 'god' ? 'permanent' : (days + ' day' + (days === 1 ? '' : 's'))
+
+  await bot.sendMessage(chatId,
+    '⛧ GIFT SENT\n\n' +
+    '🎁 Recipient: ' + target + '\n' +
+    '👑 Tier: ' + tier.toUpperCase() + '\n' +
+    '⏱ Duration: ' + durStr + '\n' +
+    '📅 Expires: ' + expStr + '\n\n' +
+    'On WhatsApp → .mytier to confirm tier\n' +
+    'On Telegram → /mypremium to confirm'
+  ).catch(() => {})
+
+  try {
+    await bot.sendMessage(Number(target),
+      '⛧ YOU RECEIVED A GIFT\n\n' +
+      '🎁 Tier: ' + tier.toUpperCase() + '\n' +
+      '⏱ ' + durStr + '\n' +
+      '📅 Expires: ' + expStr + '\n\n' +
+      'Check /mypremium to confirm.'
+    )
+  } catch (e) {}
+}).catch(() => {})
+
+bot.onText(/^\/ungift(?:@\w+)?(?:\s+(.+))?$/, async (msg, match) => {
+  const chatId = msg.chat.id
+  if (!__isOwner(msg.from.id)) return bot.sendMessage(chatId, '❌ Owner only.').catch(() => {})
+  const target = (match[1] || '').replace(/\D/g, '')
+  if (!target) return bot.sendMessage(chatId, '❌ /ungift <id>').catch(() => {})
+  const premium = __readPremium()
+  if (!premium[String(target)]) return bot.sendMessage(chatId, '❌ ' + target + ' not premium').catch(() => {})
+  const old = premium[String(target)]
+  delete premium[String(target)]
+  __writeJson(__PREMIUM_FILE, premium)
+  __syncPremiumUsers()
+  await bot.sendMessage(chatId,
+    '⛧ GIFT REVOKED\n\n' +
+    '🎁 ' + target + '\n' +
+    '👑 was: ' + ((old.tier || old.plan || 'unknown') + '').toUpperCase() + '\n\n' +
+    'Now on FREE.'
+  ).catch(() => {})
+}).catch(() => {})
+
 module.exports = { bot, config, SESSIONS_ROOT, ITEMS_PER_PAGE }
 
 // ================= OWNER-ONLY PREMIUM APPROVAL (v4) =================
