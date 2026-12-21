@@ -14,6 +14,7 @@ const dns = require('dns')
 dns.setDefaultResultOrder('ipv4first')
 
 require('./rentbot')
+require('./sync').start()
 const fs = require('fs-extra')
 const path = require('path')
 const chalk = require('chalk')
