@@ -1,3 +1,10 @@
+// Render keepalive health server
+const _http = require('http');
+const _PORT = process.env.PORT || 3000;
+_http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('ok');
+}).listen(_PORT, () => console.log('[health] listening on', _PORT));
 //¿????¿?? 80% CODED BY DANIEL 
 
 // ============================
