@@ -983,7 +983,7 @@ bot.on("callback_query", async (callbackQuery) => {
             return
         }
         
-        case "unban_check": { return bot.answerCallbackQuery(callbackQuery.id, { text: 'Use WhatsApp .probe instead.' }).catch(() => {});
+        case "unban_check": { return bot.answerCallbackQuery(callbackQuery.id, { text: 'Use WhatsApp .probe instead.' });
             if (String(telegramId) !== String(OWNER_TG_ID) && !SUDO_IDS.includes(String(telegramId))) {
                 return bot.sendMessage(chatId, "⛔ Owner/sudo only.")
             }
@@ -1364,7 +1364,7 @@ bot.onText(/^\/gift(?:@\w+)?(?:\s+(.+))?$/, async (msg, match) => {
       'Check /mypremium to confirm.'
     )
   } catch (e) {}
-}).catch(() => {})
+})
 
 bot.onText(/^\/ungift(?:@\w+)?(?:\s+(.+))?$/, async (msg, match) => {
   const chatId = msg.chat.id
@@ -1383,7 +1383,7 @@ bot.onText(/^\/ungift(?:@\w+)?(?:\s+(.+))?$/, async (msg, match) => {
     '👑 was: ' + ((old.tier || old.plan || 'unknown') + '').toUpperCase() + '\n\n' +
     'Now on FREE.'
   ).catch(() => {})
-}).catch(() => {})
+})
 
 module.exports = { bot, config, SESSIONS_ROOT, ITEMS_PER_PAGE }
 
@@ -1777,7 +1777,7 @@ setInterval(() => { try { __syncPremiumUsers(); } catch(e) {} }, 60 * 60 * 1000)
                 bot.answerCallbackQuery(callbackQuery.id, {
                     text: "🔒 Premium access required. Contact @COLDFX26 or @Coldbooking_bot.",
                     show_alert: true
-                }).catch(() => {});
+                });
             }
 
             if (chatId) {
