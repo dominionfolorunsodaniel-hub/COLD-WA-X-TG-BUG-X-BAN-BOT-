@@ -2,11 +2,11 @@
 
 const fs = require('fs')
 global.prefix = '.'
-global.OWNER_NAME = "@Cold"
+global.OWNER_NAME = "@Demon Core"
 global.Owner_Num = ["2348100481004"]
-global.BOT_NAME = "Cold x rejoice"
+global.BOT_NAME = "Demon Core"
 global.isPublic = false;
-global.footer = "cold"
+global.footer = "demon core"
 global.status = false
 global.location = "Nigeria, Ogun, Iju"
 

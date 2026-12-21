@@ -7,7 +7,7 @@ const ADMIN_ID = '8638513243';
 
 if (!TOKEN) {
   console.error('SUPPORT_BOT_TOKEN is missing from .env');
-  process.exit(1);
+  return;
 }
 
 const bot = new TelegramBot(TOKEN, { polling: true });
@@ -61,7 +61,7 @@ bot.on('message', async (msg) => {
 
       return bot.sendMessage(
         msg.chat.id,
-        '👋 Welcome to COLD FX 26 Support!\n\n' +
+        '👋 Welcome to DEMON CORE Support!\n\n' +
         'Use /message to send a message to the admin.\n' +
         'Use /faq for frequently asked questions.\n' +
         'Use /contact for the support contact.\n' +
@@ -93,7 +93,7 @@ bot.on('message', async (msg) => {
     if (command === '/contact') {
       return bot.sendMessage(
         msg.chat.id,
-        '🎧 COLD FX 26 Support\n\n' +
+        '🎧 DEMON CORE Support\n\n' +
         'Telegram: @COLDFX26\n' +
         'Support bot: @Coldbooking_bot'
       );
@@ -175,7 +175,7 @@ bot.on('message', async (msg) => {
       try {
         await bot.sendMessage(
           targetId,
-          '📩 Reply from COLD FX 26 Support:\n\n' + replyText
+          '📩 Reply from DEMON CORE Support:\n\n' + replyText
         );
 
         return bot.sendMessage(
@@ -251,4 +251,4 @@ bot.on('polling_error', (error) => {
   console.error('Support bot polling error:', error.message);
 });
 
-console.log('COLD FX 26 Support Bot is running.');
+console.log('DEMON CORE Support Bot is running.');

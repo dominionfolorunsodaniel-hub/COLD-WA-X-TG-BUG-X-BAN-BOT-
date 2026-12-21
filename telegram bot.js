@@ -54,7 +54,7 @@ const PREMIUM_BANK_PRICES = {
 
 const startTime = Date.now()
 restoreSessions()
-console.log(chalk.green("ᴄᴏᴅᴇᴅ ʙᴜɢ ɪꜱ ᴏɴʟɪɴᴇ - ꜰʀᴇᴇ ᴍᴏᴅᴇ"))
+console.log(chalk.green("ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ɪꜱ ᴏɴʟɪɴᴇ - ꜰʀᴇᴇ ᴍᴏᴅᴇ"))
 
 // ================= UTILS =================
 
@@ -196,9 +196,19 @@ async function replaceWithRichText(chatId, html, keyboard) {
 
 // ================= START =================
 
-bot.onText(/^\/start$/, async (msg) => {
+bot.onText(/^\/start(?:\s+(\S+))?$/, async (msg, match) => {
     const chatId = msg.chat.id
     const telegramId = msg.from.id
+
+    try {
+        const _refCode = match && match[1];
+        if (_refCode) {
+            const _rk = 'tg:' + telegramId;
+            gateRef.touchUser(_rk, msg.from.first_name || msg.from.username || 'unknown');
+            const _rr = gateRef.applyReferral(_rk, String(_refCode).trim().toUpperCase());
+            if (_rr && _rr.ok) bot.sendMessage(chatId, '✅ Referral bound to ' + String(_rr.inviterJid || '').replace(/^tg:/, '') + ' (' + _rr.count + ' refs)').catch(() => {});
+        }
+    } catch (e) { console.error('[start ref]', e.message); }
 
     // ═══ v13: new user notification + welcome ═══
     try {
@@ -214,7 +224,7 @@ bot.onText(/^\/start$/, async (msg) => {
                 ).catch(() => {});
             }
             bot.sendMessage(chatId,
-                "👋 *Welcome to COLD BOT* ⛧\n\n" +
+                "👋 *Welcome to DEMON CORE* ⛧\n\n" +
                 "You're in. Here's what you can do:\n\n" +
                 "• /menu — main menu\n" +
                 "• /pair — connect a WhatsApp number\n" +
@@ -240,7 +250,7 @@ bot.onText(/^\/start$/, async (msg) => {
 
 async function sendAdminMenu(chatId) {
     const infoTable = richTableHtml('', [
-        ['<tg-emoji emoji-id="5258362837411045098">👤</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ', 'ɪɴғᴏ'],
+        ['<tg-emoji emoji-id="5258362837411045098">👤</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ', 'ɪɴғᴏ'],
         ['<tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴅᴇᴠ', 'ᴅᴀᴅᴅʏ ꜱʜʏ.'],
         ['<tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴠᴇʀsɪᴏɴ', 'v1.0.0'],
         ['<tg-emoji emoji-id="5258260149037965799">💼</tg-emoji> ʜᴏsᴛ', 'Heroku']
@@ -248,7 +258,7 @@ async function sendAdminMenu(chatId) {
 
     const html = [
         `<img src="${menuPhoto}"/>`,
-        `<blockquote><h2><b><tg-emoji emoji-id="5258362837411045098">👤</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ — ᴀᴅᴍɪɴ</b></h2></blockquote>`,
+        `<blockquote><h2><b><tg-emoji emoji-id="5258362837411045098">👤</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ — ᴀᴅᴍɪɴ</b></h2></blockquote>`,
         `<hr/>`,
         `<blockquote>${infoTable}</blockquote>`,
         `<hr/>`,
@@ -280,7 +290,7 @@ async function sendAdminMenu(chatId) {
 
 async function sendUserMenu(chatId) {
     const infoTable = richTableHtml('', [
-        ['<tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ', 'ɪɴғᴏ'],
+        ['<tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ', 'ɪɴғᴏ'],
         ['<tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴅᴇᴠ', 'ᴅᴀᴅᴅʏ ꜱʜʏ'],
         ['<tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴠᴇʀsɪᴏɴ', 'v1.0.0'],
         ['<tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴛʏᴘᴇ', 'ᴛᴇʟᴇ x ᴡᴀ']
@@ -288,7 +298,7 @@ async function sendUserMenu(chatId) {
 
     const html = [
         `<img src="${menuPhoto}"/>`,
-        `<blockquote><h2><b><tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ</b></h2></blockquote>`,
+        `<blockquote><h2><b><tg-emoji emoji-id="5258134813302332906">📦</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ</b></h2></blockquote>`,
         `<blockquote><p><b><tg-emoji emoji-id="5258362429389152256">✋</tg-emoji> ᴜsᴇʀ ᴍᴇɴᴜ</b></p></blockquote>`,
         `<hr/>`,
         `<blockquote>${infoTable}</blockquote>`,
@@ -303,7 +313,7 @@ async function sendUserMenu(chatId) {
                 { text: "ᴅᴇʟᴘᴀɪʀ", style: "danger", icon_custom_emoji_id: '6120729709954208730', callback_data: "delpair" }
             ],
             [{ text: "ᴘʀᴇᴍɪᴜᴍ ᴀᴄᴄᴇss", style: "success", icon_custom_emoji_id: '5462902520215002477', callback_data: "premium_menu" }],
-            [{ text: "🎧 CONTACT SUPPORT — COLD FX 26", style: "primary", url: "https://t.me/Coldbooking_bot" }],
+            [{ text: "🎧 CONTACT SUPPORT — DEMON CORE", style: "primary", url: "https://t.me/Coldbooking_bot" }],
             [
                 { text: "ᴛʜᴀɴᴋs", style: "primary", icon_custom_emoji_id: '5116159438062879454', callback_data: "thanks" },
                 { text: "ʀᴜɴᴛɪᴍᴇ", style: "primary", icon_custom_emoji_id: '5424609712790315536', callback_data: "runtime" },
@@ -326,16 +336,16 @@ async function sendPremiumMenu(chatId) {
 
     const bankTable = richTableHtml('<tg-emoji emoji-id="5238132025323444613">🏦</tg-emoji> ᴘʀᴇᴍɪᴜᴍ ᴘʟᴀɴs — USD', [
         ['Plan', 'Price'],
-        ['🟢 Starter — 1 month', `<b>$${PREMIUM_BANK_PRICES.starter.usd}</b>`],
-        ['🔵 Pro — 3 months', `<b>$${PREMIUM_BANK_PRICES.pro.usd}</b>`],
-        ['🟣 Elite — 6 months', `<b>$${PREMIUM_BANK_PRICES.elite.usd}</b>`],
-        ['💎 Permanent', `<b>$${PREMIUM_BANK_PRICES.permanent.usd}</b>`]
+        ['⚡ PRO — 1 month', `<b>$${PREMIUM_BANK_PRICES.pro.usd}</b>`],
+        ['🔥 ELITE — 1 month', `<b>$${PREMIUM_BANK_PRICES.elite.usd}</b>`],
+        ['💀 RESELLER — 1 month', `<b>$${PREMIUM_BANK_PRICES.reseller.usd}</b>`],
+        ['⛧ GOD — lifetime', `<b>$${PREMIUM_BANK_PRICES.god.usd}</b>`]
     ])
 
     const html = [
         `<img src="${menuPhoto}"/>`,
         `<blockquote><h2><b><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴘʀᴇᴍɪᴜᴍ ᴀᴄᴄᴇss</b></h2></blockquote>`,
-        `<blockquote><p><b><tg-emoji emoji-id="5258362429389152256">✋</tg-emoji> ᴜɴʟᴏᴄᴋ ᴜɴʟɪᴍɪᴛᴇᴅ ᴀᴄᴄᴇss ᴛᴏ ᴄᴏᴅᴇᴅ ʙᴜɢ.</b></p></blockquote>`,
+        `<blockquote><p><b><tg-emoji emoji-id="5258362429389152256">✋</tg-emoji> ᴜɴʟᴏᴄᴋ ᴜɴʟɪᴍɪᴛᴇᴅ ᴀᴄᴄᴇss ᴛᴏ ᴅᴇᴍᴏɴ ᴄᴏʀᴇ.</b></p></blockquote>`,
         `<hr/>`,
         `<blockquote>${starsTable}</blockquote>`,
         `<hr/>`,
@@ -377,7 +387,7 @@ async function sendPremiumStars(chatId, telegramId) {
         `</ul></blockquote>`,
         `<hr/>`,
         `<blockquote><p><tg-emoji emoji-id="5258057130228849960">✅</tg-emoji> <b>ʏᴏᴜʀ ᴀᴄᴄᴇꜱꜱ ᴡɪʟʟ ʙᴇ ᴀᴄᴛɪᴠᴀᴛᴇᴅ ᴡɪᴛʜɪɴ ᴀ ꜰᴇᴡ ᴍɪɴᴜᴛᴇꜱ.</b></p></blockquote>`,
-        `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ — ᴘʀᴇᴍɪᴜᴍ</footer></blockquote>`
+        `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ — ᴘʀᴇᴍɪᴜᴍ</footer></blockquote>`
     ].join('')
 
     const keyboard = {
@@ -396,10 +406,10 @@ async function sendPremiumStars(chatId, telegramId) {
 async function sendPremiumBank(chatId, telegramId) {
     const p = PREMIUM_BANK_PRICES
     const rows = [
-        ["🟢 Starter — 1 month", "$5 USD"],
-        ["🔵 Pro — 3 months", "$15 USD"],
-        ["🟣 Elite — 6 months", "$25 USD"],
-        ["💎 Permanent", "$110 USD"]
+        ["⚡ PRO — 1 month", "$2 USD / ₦3,000"],
+        ["🔥 ELITE — 1 month", "$5 USD / ₦8,000"],
+        ["💀 RESELLER — 1 month", "$10 USD / ₦15,000"],
+        ["⛧ GOD — lifetime", "$12 USD / ₦20,000"]
     ]
     const table = rows.map(([a, b]) => `<b>${a}</b> — ${b}`).join("\n")
     const text = `<b>💳 Premium Plans</b>\n\n${table}\n\n<blockquote>Prices are in USD. For Nigerian bank transfer, contact @COLDFX26 for the current naira amount before paying. After payment, send proof to @COLDFX26 to activate.</blockquote>`
@@ -506,7 +516,7 @@ async function sendRuntime(chatId) {
         `<hr/>`,
         `<blockquote>${runtimeTable}</blockquote>`,
         `<hr/>`,
-        `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ ʜᴀs ʙᴇᴇɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ ${getSystemUptime()}</footer></blockquote>`
+        `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ʜᴀs ʙᴇᴇɴ ᴀᴄᴛɪᴠᴇ ғᴏʀ ${getSystemUptime()}</footer></blockquote>`
     ].join('')
 
     const keyboard = {
@@ -523,7 +533,7 @@ async function sendRuntime(chatId) {
 async function sendThanks(chatId) {
     const names = [
         "ᴅᴀᴅᴅʏ ꜱʜʏ",
-        "ᴄᴏᴅᴇᴅ ʙᴜɢ ᴛᴇᴀᴍ",
+        "ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ᴛᴇᴀᴍ",
         "ɴᴇxᴏʀᴀ-ᴛᴇᴄʜ",
         "ʀᴇɴɪ-ᴛᴇᴄʜ"
     ]
@@ -620,16 +630,17 @@ async function runPair(chatId, telegramId) {
 
 async function runPairWithGate(chatId, telegramId) {
     const loadingHtml = [
-        `<blockquote><h2><b><tg-emoji emoji-id="5257965174979042426">📝</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ ʙᴏᴛ</b></h2></blockquote>`,
+        `<blockquote><h2><b><tg-emoji emoji-id="5257965174979042426">📝</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ʙᴏᴛ</b></h2></blockquote>`,
         `<hr/>`,
-        `<blockquote><p><b><tg-emoji emoji-id="5258258882022612173">⏲</tg-emoji> ʟᴏᴀᴅɪɴɢ ᴄᴏᴅᴇᴅ ʙᴜɢ ʙᴏᴛ...</b></p></blockquote>`,
+        `<blockquote><p><b><tg-emoji emoji-id="5258258882022612173">⏲</tg-emoji> ʟᴏᴀᴅɪɴɢ ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ʙᴏᴛ...</b></p></blockquote>`,
         `<blockquote><footer><tg-emoji emoji-id="5258258882022612173">⏲</tg-emoji> ᴘʟᴇᴀꜱᴇ ᴡᴀɪᴛ</footer></blockquote>`
     ].join('')
 
     await replaceWithRichText(chatId, loadingHtml, null)
     await new Promise(r => setTimeout(r, 1500))
 
-    if (!isPremiumUser(telegramId)) {
+    const _restrictOn = (typeof global.__isRestrictOn === 'function') ? global.__isRestrictOn() : false;
+    if (_restrictOn && !isPremiumUser(telegramId)) {
         const gateTable = richTableHtml('<tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴘʀᴇᴍɪᴜᴍ ʀᴇǫᴜɪʀᴇᴅ', [
             ['Plan', 'Price'],
             ['<tg-emoji emoji-id="5258105663359294787">🗓</tg-emoji> 1 Month Access', '<b>100 ⭐</b> / <b>₦6,000</b>'],
@@ -648,7 +659,7 @@ async function runPairWithGate(chatId, telegramId) {
                 `<li>ᴏʀ ᴅᴍ <a href="https://t.me/${PREMIUM_CONTACT}">@${PREMIUM_CONTACT}</a></li>` +
             `</ul></blockquote>`,
             `<hr/>`,
-            `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ — ᴘʀᴇᴍɪᴜᴍ ɢᴀᴛᴇᴅ</footer></blockquote>`
+            `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ — ᴘʀᴇᴍɪᴜᴍ ɢᴀᴛᴇᴅ</footer></blockquote>`
         ].join('')
 
         const gateKeyboard = {
@@ -673,7 +684,7 @@ async function cancelPair(chatId) {
         `<blockquote><h2><b><tg-emoji emoji-id="5258453452631056344">❌</tg-emoji> ᴘᴀɪʀɪɴɢ ᴄᴀɴᴄᴇʟʟᴇᴅ</b></h2></blockquote>`,
         `<blockquote><p>ʏᴏᴜ ᴄᴀɴ sᴛᴀʀᴛ ᴀ ɴᴇᴡ ᴘᴀɪʀ sᴇssɪᴏɴ ᴀɴʏ ᴛɪᴍᴇ.</p></blockquote>`,
         `<hr/>`,
-        `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ</footer></blockquote>`
+        `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ</footer></blockquote>`
     ].join('')
 
     const keyboard = {
@@ -898,6 +909,7 @@ bot.on("callback_query", async (callbackQuery) => {
             premiumData[String(targetId)] = {
                 ...rec,
                 plan: planKey,
+                tier: planKey === 'god' ? 'god' : (planKey === 'permanent' ? 'god' : planKey),
                 planName: plan.label || planKey,
                 activatedAt: new Date().toISOString(),
                 activatedBy: String(telegramId)
@@ -928,7 +940,7 @@ bot.on("callback_query", async (callbackQuery) => {
                     "🎉 Your Premium access has been activated!" +
                     "\n\n💎 Plan: " + (plan.label || planKey) +
                     "\n📅 Expires: " + expiry +
-                    "\n\nThank you for choosing COLD FX 26."
+                    "\n\nThank you for choosing DEMON CORE."
                 );
             } catch {
                 await bot.sendMessage(
@@ -971,7 +983,7 @@ bot.on("callback_query", async (callbackQuery) => {
             return
         }
         
-        case "unban_check": {
+        case "unban_check": { return bot.answerCallbackQuery(callbackQuery.id, { text: 'Use WhatsApp .probe instead.' }).catch(() => {});
             if (String(telegramId) !== String(OWNER_TG_ID) && !SUDO_IDS.includes(String(telegramId))) {
                 return bot.sendMessage(chatId, "⛔ Owner/sudo only.")
             }
@@ -1081,7 +1093,7 @@ bot.on('message', async (msg) => {
                     `<hr/>`,
                     `<blockquote>${restoreTable}</blockquote>`,
                     `<hr/>`,
-                    `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ</footer></blockquote>`
+                    `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ</footer></blockquote>`
                 ].join('')
 
                 const keyboard = {
@@ -1111,7 +1123,7 @@ bot.on('message', async (msg) => {
                 `<blockquote>${pairCodeTable}</blockquote>`,
                 `<hr/>`,
                 `<blockquote><p><tg-emoji emoji-id="5258474669769497337">❗️</tg-emoji> ᴛʜɪs ᴄᴏᴅᴇ ɪs ᴠᴀʟɪᴅ ғᴏʀ <b>60 sᴇᴄᴏɴᴅs</b> ᴏɴʟʏ!</p></blockquote>`,
-                `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴄᴏᴅᴇᴅ ʙᴜɢ</footer></blockquote>`
+                `<blockquote><footer><tg-emoji emoji-id="5280962371207077415">💎</tg-emoji> ᴅᴇᴍᴏɴ ᴄᴏʀᴇ</footer></blockquote>`
             ].join('')
 
             const keyboard = {
@@ -1201,7 +1213,7 @@ bot.on("polling_error", (err) => {
     console.log(chalk.red("ᴘᴏʟʟɪɴɢ ᴇʀʀᴏʀ:"), err.message)
 })
 
-console.log(chalk.bgBlack.magenta.bold(` ᴄᴏᴅᴇᴅ ʙᴜɢ
+console.log(chalk.bgBlack.magenta.bold(` ᴅᴇᴍᴏɴ ᴄᴏʀᴇ
 [ꜰʀᴇᴇ ᴍᴏᴅᴇ ᴀᴄᴛɪᴠᴇ — ɴᴏ ᴘʀᴇᴍɪᴜᴍ ʀᴇǫᴜɪʀᴇᴅ]`))
 
 
@@ -1241,7 +1253,8 @@ function tgBuildAppeal(type, reason, digits) {
 bot.onText(/\/bancheck(?:@\w+)?(?:\s+(.+))?/, async (msg, match) => {
     const chatId = msg.chat.id
     const tgId = String(msg.from.id)
-    if (!String(tgId) === String(OWNER_TG_ID) && !SUDO_IDS.includes(tgId)) return
+    const _OWNER_ID = String(process.env.OWNER_ID || (config && config.OWNER_ID) || '8638513243');
+    if (String(tgId) !== _OWNER_ID) return bot.sendMessage(chatId, '❌ Owner only.').catch(() => {})
     const raw = (match[1] || "").trim()
     if (!raw) return bot.sendMessage(chatId, "Usage: /bancheck 2348012345678")
     const res = await tgDetectBan(raw)
@@ -1254,7 +1267,8 @@ bot.onText(/\/bancheck(?:@\w+)?(?:\s+(.+))?/, async (msg, match) => {
 bot.onText(/\/appeal(?:@\w+)?\s+(\S+)\s*(\S*)\s*(\S*)/, async (msg, match) => {
     const chatId = msg.chat.id
     const tgId = String(msg.from.id)
-    if (!String(tgId) === String(OWNER_TG_ID) && !SUDO_IDS.includes(tgId)) return
+    const _OWNER_ID = String(process.env.OWNER_ID || (config && config.OWNER_ID) || '8638513243');
+    if (String(tgId) !== _OWNER_ID) return bot.sendMessage(chatId, '❌ Owner only.').catch(() => {})
     const digits = String(match[1] || "").replace(/[^0-9]/g, "")
     const type = (match[2] || "unknown").toLowerCase()
     const reason = (match[3] || "unknown").toLowerCase()
@@ -1314,13 +1328,14 @@ function __addPremium(id, plan) {
   const durations = {
     monthly: 1,
     starter: 1,
-    pro: 3,
-    elite: 6
+    pro: 1,
+    elite: 1,
+    reseller: 1
   };
 
   let rec;
 
-  if (plan === "permanent") {
+  if (plan === "permanent" || plan === "god") {
     rec = {
       plan: "permanent",
       addedAt: old && old.addedAt ? old.addedAt : now,
@@ -1406,7 +1421,7 @@ async function __checkPremiumExpiryAndReminders() {
         try {
           await bot.sendMessage(
             String(id),
-            "⛔ Your COLD Premium subscription has expired. Your WhatsApp session has been disconnected and its saved pairing credentials removed. Renew Premium to pair again."
+            "⛔ Your DEMON CORE Premium subscription has expired. Your WhatsApp session has been disconnected and its saved pairing credentials removed. Renew Premium to pair again."
           );
           rec.expiredNotified = true;
           changed = true;
@@ -1429,13 +1444,13 @@ async function __checkPremiumExpiryAndReminders() {
 
     let message;
     if (window.days === 30) {
-      message = "⏳ Your COLD Premium subscription expires in 30 days. Renew before expiry to keep your WhatsApp session connected.";
+      message = "⏳ Your DEMON CORE Premium subscription expires in 30 days. Renew before expiry to keep your WhatsApp session connected.";
     } else if (window.days === 7) {
-      message = "⏳ Your COLD Premium subscription expires in 7 days (one week). Renew before expiry to keep your WhatsApp session connected.";
+      message = "⏳ Your DEMON CORE Premium subscription expires in 7 days (one week). Renew before expiry to keep your WhatsApp session connected.";
     } else if (window.days === 5) {
-      message = "⏳ Your COLD Premium subscription expires in 5 days. Renew before expiry to keep your WhatsApp session connected.";
+      message = "⏳ Your DEMON CORE Premium subscription expires in 5 days. Renew before expiry to keep your WhatsApp session connected.";
     } else {
-      message = "⚠️ Your COLD Premium subscription expires tomorrow. Renew now to avoid disconnection.";
+      message = "⚠️ Your DEMON CORE Premium subscription expires tomorrow. Renew now to avoid disconnection.";
     }
 
     try {
@@ -1566,6 +1581,7 @@ setInterval(() => { try { __syncPremiumUsers(); } catch(e) {} }, 60 * 60 * 1000)
             return false;
         }
     }
+    global.__isRestrictOn = readRestrictMode;
 
     function writeRestrictMode(enabled) {
         fs.writeFileSync(
@@ -1639,6 +1655,14 @@ setInterval(() => { try { __syncPremiumUsers(); } catch(e) {} }, 60 * 60 * 1000)
                 return originalProcessUpdate(update);
             }
 
+            const _txt = (message && message.text ? message.text : '').trim();
+            const _cmd = (_txt.split(' ').filter(Boolean)[0] || '').split('@')[0].toLowerCase();
+            const _allowCmds = ['/start','/help','/menu','/premium','/buy','/myid','/refer','/myrefer','/leaderboard','/mypremium'];
+            const _allowCb = ['user_menu','premium_menu','premium_stars','premium_bank','thanks','runtime','stats'];
+            if (_allowCmds.includes(_cmd) || (callbackQuery && callbackQuery.data && _allowCb.includes(callbackQuery.data))) {
+                return originalProcessUpdate(update);
+            }
+
             const chatId =
                 message?.chat?.id ||
                 callbackQuery?.message?.chat?.id;
@@ -1653,14 +1677,14 @@ setInterval(() => { try { __syncPremiumUsers(); } catch(e) {} }, 60 * 60 * 1000)
             if (chatId) {
                 bot.sendMessage(
                 chatId,
-                "🔒 <b>COLD BOT — PREMIUM ACCESS</b>\n\n" +
+                "🔒 <b>DEMON CORE — PREMIUM ACCESS</b>\n\n" +
                 "The bot is currently restricted to Premium members.\n\n" +
                 "To continue using the bot, please upgrade to Premium.\n\n" +
                 "💎 Premium Contact: @COLDFX26\n" +
                 "🛟 Support Bot: @Coldbooking_bot\n\n" +
                 "If you've already paid, but your Premium access hasn't been activated yet, " +
                 "please contact support and provide your payment proof.\n\n" +
-                "Thank you for supporting COLD.",
+                "Thank you for supporting DEMON CORE.",
                 { parse_mode: "HTML" }
             ).catch(err => console.error("Restrict notice failed:", err));
             }

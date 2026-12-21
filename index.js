@@ -37,11 +37,11 @@ fs.ensureDirSync(SESSIONS_ROOT)
 // 🎨 STARTUP BANNER
 // ============================
 
-figlet('zeraix', (err, data) => {
+figlet('demon', (err, data) => {
     if (err) console.log(chalk.red('Figlet error'))
     else {
         console.log(chalk.red(data))
-        console.log(chalk.cyan('FATED is active abd weaving....\n'))
+        console.log(chalk.cyan('DEMON CORE is active and weaving....\n'))
         console.log(chalk.red(` Sessions Root: ${SESSIONS_ROOT}`))
     }
 })

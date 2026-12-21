@@ -2308,7 +2308,7 @@ case "menu": {
 
     const teks = `
 ╔═⛧  𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄  ⛧═╗
-⛧ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ
+⛧ ᴏᴡɴᴇʀ : ᴅᴇᴍᴏɴ ᴄᴏʀᴇ
 ⛥ ᴜꜱᴇʀ : ${pushName}
 ⛧ ᴘʀᴇꜰɪχ : [ ${prefix} ]
 ⛥ ᴠᴇʀꜱɪᴏɴ : ᴠ1.0.0
@@ -2446,7 +2446,7 @@ await daddyshy.relayMessage(
                 console.log("[DEBUG] ENTERED MAINMENU");
                 const teks = `
 ╔═⛧  𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄  ⛧═╗
-⛧ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ
+⛧ ᴏᴡɴᴇʀ : ᴅᴇᴍᴏɴ ᴄᴏʀᴇ
 ⛥ ᴜꜱᴇʀ : ${pushName}
 ⛧ ᴘʀᴇꜰɪχ : [ ${prefix} ]
 ⛥ ᴠᴇʀꜱɪᴏɴ : ᴠ1.0.0
@@ -2464,7 +2464,7 @@ await daddyshy.relayMessage(
 ⛧ .kick @user
 ⛧ .tagall <msg>
 
-> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴅᴀᴅᴅʏ ᴄᴏʟᴅ ᴛᴇᴄʜ
+> ᴘᴏᴡᴇʀᴇᴅ ʙʏ ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ᴛᴇᴄʜ
 `
                 
                 console.log("[MAINMENU] Starting image preparation");
@@ -3001,7 +3001,7 @@ case "bugmenu": {
                     global.__bugMenuWired = true;
                     global.__bugMenuImg = (typeof IMG !== "undefined") ? IMG : "";
                     bugMenuScale.setRenderer(function (t, s) {
-                        const HOME = "╔═⛧ 𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄 ⛧═╗\n║  from the pit  ║\n╚═⛧ 666 ⛧═╝\n\n╔═══⛧ 𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄 ⛧═══╗\n⛧ ᴏᴡɴᴇʀ : ᴅᴀᴅᴅʏ ᴄᴏʟᴅ\n⛥ ᴜꜱᴇʀ : " + pushName + "\n⛧ ᴘʀᴇꜰɪx : [ " + prefix + " ]\n⛥ ᴠᴇʀꜱɪᴏɴ : ᴠ2.0.0\n╚═⛧ 666 ⛧═╝\n\n╔═⛧⛥ ᗪᗩᗰᑎᗴᗪ ᗷᗩᑎᔕ ⛥─⛧══╗\n│ ᴛᴏᴛᴀʟ : " + s.total + "\n│ ᴀᴄᴛɪᴠᴇ : " + s.active + "\n│ ᴇxᴘɪʀᴇᴅ : " + s.expired + "\n╚═⛧ 666 ⛧═╝\n\nᴛᴀᴘ ᴀ ᴛᴀʙ ʙᴇʟᴏᴡ ☟";
+                        const HOME = "╔═⛧ 𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄 ⛧═╗\n║  from the pit  ║\n╚═⛧ 666 ⛧═╝\n\n╔═══⛧ 𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄 ⛧═══╗\n⛧ ᴏᴡɴᴇʀ : ᴅᴇᴍᴏɴ ᴄᴏʀᴇ\n⛥ ᴜꜱᴇʀ : " + pushName + "\n⛧ ᴘʀᴇꜰɪx : [ " + prefix + " ]\n⛥ ᴠᴇʀꜱɪᴏɴ : ᴠ2.0.0\n╚═⛧ 666 ⛧═╝\n\n╔═⛧⛥ ᗪᗩᗰᑎᗴᗪ ᗷᗩᑎᔕ ⛥─⛧══╗\n│ ᴛᴏᴛᴀʟ : " + s.total + "\n│ ᴀᴄᴛɪᴠᴇ : " + s.active + "\n│ ᴇxᴘɪʀᴇᴅ : " + s.expired + "\n╚═⛧ 666 ⛧═╝\n\nᴛᴀᴘ ᴀ ᴛᴀʙ ʙᴇʟᴏᴡ ☟";
                         const TABS = global.__bugMenuTabs || {};
                         return TABS[t] || HOME;
                     }, (typeof IMG !== "undefined") ? IMG : "", "𝐃  𝐄  𝐌  𝐎  𝐍  ⛧  𝐂  𝐎  𝐑  𝐄");
@@ -3101,14 +3101,14 @@ case "bugmenu": {
             case "private": {
                 if (!isUserOwner) return await daddyshy.sendMessage(from, { text: "σωηєя σηℓу." }, { quoted: msg })
                 isPrivate = true
-                await daddyshy.sendMessage(from, { text: "♗ ᴄᴏᴅᴇᴅ ʙᴜɢ ιѕ ησω ση ρяιναтє мσ∂є" }, { quoted: msg })
+                await daddyshy.sendMessage(from, { text: "♗ ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ιѕ ησω ση ρяιναтє мσ∂є" }, { quoted: msg })
             }
             break
 
             case "public": {
                 if (!isUserOwner) return await daddyshy.sendMessage(from, { text: "♗ σωηєя σηℓу." }, { quoted: msg })
                 isPrivate = false
-                await daddyshy.sendMessage(from, { text: "♗ ᴄᴏᴅᴇᴅ ʙᴜɢ ιѕ ησω ση ρυвℓι¢ мσ∂є" }, { quoted: msg })
+                await daddyshy.sendMessage(from, { text: "♗ ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ιѕ ησω ση ρυвℓι¢ мσ∂є" }, { quoted: msg })
             }
             break
 
@@ -3211,7 +3211,7 @@ case "sudo": {
                 const minutes = Math.floor((uptime % 3600) / 60)
                 const seconds = Math.floor(uptime % 60)
                 const runtimeText = `${hours}h ${minutes}m ${seconds}s`
-                await daddyshy.sendMessage(from, { text: `♗ ᴄᴏᴅᴇᴅ ʙᴜɢ ѕρєє∂: ${speed} мѕ\n♗ ᴄᴏᴅᴇᴅ ʙᴜɢ нαѕ вєєη α¢тινє ƒσя. : ${runtimeText}`, edit: sentMsg.key }, { quoted: msg })
+                await daddyshy.sendMessage(from, { text: `♗ ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ѕρєє∂: ${speed} мѕ\n♗ ᴅᴇᴍᴏɴ ᴄᴏʀᴇ нαѕ вєєη α¢тινє ƒσя. : ${runtimeText}`, edit: sentMsg.key }, { quoted: msg })
             }
             break
 
@@ -4145,7 +4145,7 @@ ${tpl.body}
             }
             break;
             case "runtime": { const s=Math.floor(process.uptime());return await daddyshy.sendMessage(from,{text:`⏱️ ${Math.floor(s/3600)}h ${Math.floor((s%3600)/60)}m ${s%60}s`},{quoted:msg}) }
-            case "botinfo": { return await daddyshy.sendMessage(from,{text:`🤖 *COLD WA BOT*\n• Node: ${process.version}\n• Uptime: ${Math.floor(process.uptime()/60)}m`},{quoted:msg}) }
+            case "botinfo": { return await daddyshy.sendMessage(from,{text:`🤖 *DEMON CORE*\n• Node: ${process.version}\n• Uptime: ${Math.floor(process.uptime()/60)}m`},{quoted:msg}) }
             case "groupinfo": { if(!isGroup)return await daddyshy.sendMessage(from,{text:"❌ Group only."},{quoted:msg});const a=groupMembers.filter(p=>p.admin!==null);return await daddyshy.sendMessage(from,{text:`📊 *GROUP*\n• Name: ${groupName}\n• Members: ${participantsCount}\n• Admins: ${a.length}\n• Owner: @${String(groupOwner||"").split("@")[0]}\n\n*Admins:*\n${a.map(p=>`@${String(p.id).split("@")[0]}`).join("\n")}`,mentions:[groupOwner,...a.map(p=>p.id)]},{quoted:msg}) }
             case "listadmins": { if(!isGroup)return await daddyshy.sendMessage(from,{text:"❌ Group only."},{quoted:msg});const a=groupMembers.filter(p=>p.admin!==null);if(!a.length)return await daddyshy.sendMessage(from,{text:"No admins."},{quoted:msg});return await daddyshy.sendMessage(from,{text:`👑 *ADMINS*\n\n${a.map((p,i)=>`${i+1}. @${String(p.id).split("@")[0]} — ${p.admin}`).join("\n")}`,mentions:a.map(p=>p.id)},{quoted:msg}) }
             case "resetlink": case "revoke": { if(!isGroup)return await daddyshy.sendMessage(from,{text:"❌ Group only."},{quoted:msg});if(!isAdmin)return await daddyshy.sendMessage(from,{text:"❌ Admin only."},{quoted:msg});if(!isBotAdmin)return await daddyshy.sendMessage(from,{text:"❌ Bot must be admin."},{quoted:msg});try{const c=await daddyshy.groupRevokeInvite(from);await daddyshy.sendMessage(from,{text:`🔗 https://chat.whatsapp.com/${c}`},{quoted:msg})}catch(e){await daddyshy.sendMessage(from,{text:`❌ ${e.message}`},{quoted:msg})}break }
@@ -4313,7 +4313,7 @@ ${tpl.body}
                 break;
         }
     } catch (err) {
-        console.log(chalk.red("ᴄᴏᴅᴇᴅ ʙᴜɢ ᴇʀʀᴏʀ:"), err)
+        console.log(chalk.red("ᴅᴇᴍᴏɴ ᴄᴏʀᴇ ᴇʀʀᴏʀ:"), err)
     }
 })
 }

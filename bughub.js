@@ -109,7 +109,7 @@ function getUserTier(userId) {
   const now = Date.now();
   if (u.expiresAt && now > u.expiresAt) return 'free';
   if (u.tier) return u.tier;
-  const planMap = { permanent: 'god', elite: 'elite', pro: 'pro', free: 'free' };
+  const planMap = { permanent: 'god', god: 'god', reseller: 'reseller', elite: 'elite', pro: 'pro', free: 'free' };
   return planMap[String(u.plan || '').toLowerCase()] || 'free';
 }
 
