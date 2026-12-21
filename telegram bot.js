@@ -15,8 +15,8 @@ const axios = require('axios')
 // ================= BASIC SETUP =================
 const gateRef = require('./gate-ref');
 const newUser = require('./newuser');
-require('./tg_extra')(bot, { activeSockets, newUser, config });
 const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true })
+require('./tg_extra')(bot, { activeSockets, newUser, config });
 const TOKEN = process.env.TELEGRAM_TOKEN
 
 const SESSIONS_ROOT = path.join(__dirname, 'sessions')
