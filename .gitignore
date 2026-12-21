@@ -9,3 +9,11 @@ sessions/
 *.v*bk*
 run.log
 boot.log
+*.b*bk*
+*.checkbk*
+*.fix409bk*
+backups/
+*.tar.gz
+owner.json
+sudo.json
+premium.json

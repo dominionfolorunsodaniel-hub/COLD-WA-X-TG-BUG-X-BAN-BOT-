@@ -14,8 +14,8 @@ const axios = require('axios')
 
 // ================= BASIC SETUP =================
 const gateRef = require('./gate-ref');
-const bot = new TelegramBot(process.env.SUPPORT_BOT_TOKEN, { polling: true })
-const TOKEN = process.env.SUPPORT_BOT_TOKEN
+const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true })
+const TOKEN = process.env.TELEGRAM_TOKEN
 
 const SESSIONS_ROOT = path.join(__dirname, 'sessions')
 fs.ensureDirSync(SESSIONS_ROOT)

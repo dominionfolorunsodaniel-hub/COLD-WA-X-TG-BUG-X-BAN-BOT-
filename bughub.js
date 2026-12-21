@@ -120,6 +120,17 @@ function canUseBug(userId, bugName) {
   if (TIER_ORDER[tier] < TIER_ORDER[bug.min]) {
     return { ok: false, reason: `🔒 ${bugName} requires ${bug.min.toUpperCase()} tier (you: ${tier.toUpperCase()})` };
   }
+    try {
+    const _dc = { free: 3, pro: 15, elite: 60, reseller: Infinity, god: Infinity }[tier] || 3;
+    if (isFinite(_dc)) {
+      const _dd = JSON.parse(fs.readFileSync(path.join(__dirname, 'user-daily.json'), 'utf8')) || {};
+      const _did = String(userId).replace(/@.*$/, '');
+      const _today = new Date().toISOString().slice(0, 10);
+      const _e = _dd[_did] || { day: _today, count: 0 };
+      const _used = _e.day === _today ? _e.count : 0;
+      if (_used >= _dc) return { ok: false, reason: '⛔ daily cap (' + _used + '/' + _dc + ') — .upgrade' };
+    }
+  } catch (e) { console.error('[daily check]', e.message); }
   const cooldowns = loadCooldowns();
   const last = cooldowns[String(userId)] || 0;
   const wait = TIER_COOLDOWN[tier];
@@ -135,6 +146,19 @@ function markFired(userId) {
   const c = loadCooldowns();
   c[String(userId)] = Date.now();
   saveCooldowns(c);
+  try {
+    const _dp = path.join(__dirname, 'user-daily.json');
+    let _dd = {};
+    try { _dd = JSON.parse(fs.readFileSync(_dp, 'utf8')) || {}; } catch {}
+    const _did = String(userId).replace(/@.*$/, '');
+    const _today = new Date().toISOString().slice(0, 10);
+    const _e = _dd[_did] || { day: _today, count: 0 };
+    if (_e.day !== _today) { _e.day = _today; _e.count = 0; }
+    _e.count += 1;
+    _dd[_did] = _e;
+    fs.writeFileSync(_dp, JSON.stringify(_dd, null, 2));
+  } catch (e) { console.error('[daily bump]', e.message); }
+
 }
 
 function renderMenu(catKey, userId) {

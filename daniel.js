@@ -1979,6 +1979,42 @@ if (_LOOP_CMDS.includes(command)) {
   }
 }
 
+// ═══ v11: extras handler ═══
+// ═══ v12: utils handler ═══
+try {
+  try {
+    const _owner = require('./owner_tools');
+    if (await _owner.handle(command, args, { from, msg, sender, cleanSender, daddyshy, isUserOwner, isUserSudo: (typeof isUserSudo !== 'undefined' ? isUserSudo : false), isGroup, pushName })) return;
+  } catch (e) { console.error('[owner] top:', e.message); }
+  try {
+    const _dl = require('./downloads');
+    if (await _dl.handle(command, args, { from, msg, sender, cleanSender, daddyshy, isUserOwner, isUserSudo: (typeof isUserSudo !== 'undefined' ? isUserSudo : false), isGroup, pushName })) return;
+    const _ai = require('./ai_cmds');
+    if (await _ai.handle(command, args, { from, msg, sender, cleanSender, daddyshy, isUserOwner, isUserSudo: (typeof isUserSudo !== 'undefined' ? isUserSudo : false), isGroup, pushName })) return;
+  } catch (e) { console.error('[b2] top:', e.message); }
+  try {
+    const _eu = require('./econ_utils');
+    if (await _eu.handle(command, args, { from, msg, sender, cleanSender, daddyshy, isUserOwner, isUserSudo: (typeof isUserSudo !== 'undefined' ? isUserSudo : false), isGroup, pushName })) return;
+  } catch (e) { console.error('[b3] top:', e.message); }
+  const _utils = require('./utils');
+  if (await _utils.handle(command, args, { from, msg, sender, cleanSender, daddyshy, isUserOwner, isUserSudo: (typeof isUserSudo !== 'undefined' ? isUserSudo : false), isGroup, pushName, groupAdmins: (typeof groupAdmins !== 'undefined' ? groupAdmins : null) })) return;
+} catch (e) { console.error('[utils] top:', e.message); }
+
+try {
+  const _extras = require('./extras');
+  if (await _extras.handle(command, args, { from, msg, sender, cleanSender, daddyshy, isUserOwner, isUserSudo: (typeof isUserSudo !== 'undefined' ? isUserSudo : false), isGroup, pushName })) return;
+  if (!global.__extrasBoot) {
+    global.__extrasBoot = true;
+    try { _extras.startScheduler(daddyshy); } catch (e) { console.error('[extras] sched:', e.message); }
+    try { _extras.startWebhooks(daddyshy); } catch (e) { console.error('[extras] wh:', e.message); }
+  }
+} catch (e) { console.error('[extras] top:', e.message); }
+
+// ═══ B1: menu button handler ═══
+if (command === 'menu' || command === 'm' || command === 'start') {
+  try { await require('./menu_v2').sendMenu(daddyshy, from, msg, 'main'); return; } catch (e) { console.error('[menu_v2]', e.message); }
+}
+
 switch (command) {
             // [JID-CMD-V1]
             case "dm-close": {
