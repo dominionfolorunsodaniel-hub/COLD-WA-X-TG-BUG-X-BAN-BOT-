@@ -109,7 +109,7 @@ function isPremiumUser(userId) {
 
 // ================= RICH MESSAGE HELPERS =================
 
-const _ENABLE_RICH = process.env.ENABLE_RICH_MESSAGES === 'true'
+const _ENABLE_RICH = process.env.ENABLE_RICH_MESSAGES !== 'false'
 let _richFailLogged = false
 async function sendRichMessage(chatId, html, replyMarkup = null) {
     if (!_ENABLE_RICH) { throw new Error('rich disabled') }
@@ -144,10 +144,10 @@ function stripHtml(html) {
         .replace(/<img[^>]*\/?>/gi, '')
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/(p|div|h[1-6]|tr|li|footer|blockquote)>/gi, '\n')
+        .replace(/<\/(td|th)>/gi, ' | ')
         .replace(/<[^>]+>/g, '')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/ \| \n/g, '\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim()
         .slice(0, 1000)
@@ -1128,6 +1128,7 @@ bot.on('message', async (msg) => {
 
             const keyboard = {
                 inline_keyboard: [
+                    [{ text: "📋 Copy Code", copy_text: { text: code } }],
                     [{ text: "📂 ᴠɪᴇᴡ sᴇssɪᴏɴs", style: "danger", callback_data: "listpair" }],
                     [{ text: "⬅ ʙᴀᴄᴋ", style: "primary", callback_data: "user_menu" }]
                 ]
