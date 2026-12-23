@@ -296,6 +296,8 @@ async function cmdHelp(ctx, args) {
     'modes':        'Lists every bug + its mode.',
     'probe':        'Check if a target is up or down.\nUsage: .probe <number>',
     'changelog':    'What has been built.',
+    'gift':         'Gift premium to any number with custom days. Owner only.\nUsage: .gift <number> <days> | .gift <number> <tier> <days> | .gift <number> god',
+    'ungift':       'Revoke premium from a number. Owner only.\nUsage: .ungift <number>',
   }
   if (t && map[t]) return await ctx.daddyshy.sendMessage(ctx.from, { text: '⛧ *.' + t + '*\n\n' + map[t] }, { quoted: ctx.msg })
   const text = `⛧═════════════════════════════⛧
@@ -455,6 +457,107 @@ async function cmdChangelog(ctx) {
   return await ctx.daddyshy.sendMessage(ctx.from, { text: '⛧ CHANGELOG\n\n' + lines }, { quoted: ctx.msg })
 }
 
+async function cmdGift(ctx, args) {
+  if (!ctx.isUserOwner && !ctx.isUserSudo) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ Owner / sudo only.' }, { quoted: ctx.msg })
+  if (!args || args.length < 2) return await ctx.daddyshy.sendMessage(ctx.from, { text: '⛧ GIFT PREMIUM\n\nUsage:\n.gift <number> <days>          → PRO for N days\n.gift <number> <tier> <days>   → custom tier for N days\n.gift <number> god             → GOD permanent\n\nTiers: pro · elite · reseller · god\nDays: 1-3650\n\nExamples:\n.gift 2348012345678 7          → PRO 7 days\n.gift 2348012345678 elite 30   → ELITE 30 days\n.gift 2348012345678 god        → GOD forever' }, { quoted: ctx.msg })
+
+  const target = _digits(args[0])
+  if (!target || target.length < 8) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ invalid number' }, { quoted: ctx.msg })
+
+  let tier = 'pro'
+  let days = null
+
+  if (args.length === 2) {
+    const a1 = String(args[1]).toLowerCase()
+    if (a1 === 'god' || a1 === 'permanent') {
+      tier = 'god'
+      days = null
+    } else {
+      const d = parseInt(args[1], 10)
+      if (isNaN(d)) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ invalid days — use number 1-3650' }, { quoted: ctx.msg })
+      days = d
+    }
+  } else if (args.length >= 3) {
+    tier = String(args[1]).toLowerCase()
+    if (tier === 'god' || tier === 'permanent') {
+      tier = 'god'
+      days = null
+    } else {
+      days = parseInt(args[2], 10)
+    }
+  }
+
+  if (!['pro','elite','reseller','god'].includes(tier)) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ invalid tier — pro / elite / reseller / god' }, { quoted: ctx.msg })
+  if (tier !== 'god') {
+    if (!days || isNaN(days) || days < 1 || days > 3650) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ days must be 1-3650' }, { quoted: ctx.msg })
+  }
+
+  const now = Date.now()
+  const expiresAt = tier === 'god' ? null : now + days * 86400000
+
+  const premiumFile = path.join(__dirname, 'premium.json')
+  const db = _read(premiumFile, {})
+  const old = db[target]
+  const planForFile = tier === 'god' ? 'permanent' : tier
+
+  db[target] = {
+    plan: planForFile,
+    tier: tier,
+    addedAt: old && old.addedAt ? old.addedAt : now,
+    expiresAt: expiresAt,
+    planName: tier.toUpperCase() + (tier === 'god' ? '' : ' · ' + days + 'd'),
+    activatedAt: new Date().toISOString(),
+    activatedBy: String(ctx.cleanSender || ''),
+    gifted: true,
+  }
+  _write(premiumFile, db)
+
+  try {
+    const usersFile = path.join(__dirname, 'premium-users.json')
+    let users = _read(usersFile, [])
+    if (!Array.isArray(users)) users = []
+    if (!users.includes(String(target))) users.push(String(target))
+    _write(usersFile, users)
+  } catch (e) {}
+
+  const expStr = expiresAt ? new Date(expiresAt).toISOString().slice(0, 10) : 'never'
+  const durStr = tier === 'god' ? 'permanent' : (days + ' day' + (days === 1 ? '' : 's'))
+
+  await ctx.daddyshy.sendMessage(ctx.from, {
+    text: '⛧ GIFT SENT\n\n🎁 Recipient: ' + target + '\n👑 Tier: ' + tier.toUpperCase() + '\n⏱ Duration: ' + durStr + '\n📅 Expires: ' + expStr + '\n\nThey can check .mytier'
+  }, { quoted: ctx.msg })
+
+  try {
+    await ctx.daddyshy.sendMessage(target + '@s.whatsapp.net', {
+      text: '⛧ YOU RECEIVED A GIFT\n\n🎁 Tier: ' + tier.toUpperCase() + '\n⏱ ' + durStr + '\n📅 Expires: ' + expStr + '\n\nCheck .mytier to confirm. Enjoy!'
+    })
+  } catch (e) {}
+}
+
+async function cmdUngift(ctx, args) {
+  if (!ctx.isUserOwner && !ctx.isUserSudo) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ Owner / sudo only.' }, { quoted: ctx.msg })
+  const target = _digits(args && args[0])
+  if (!target) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ .ungift <number>' }, { quoted: ctx.msg })
+
+  const premiumFile = path.join(__dirname, 'premium.json')
+  const db = _read(premiumFile, {})
+  if (!db[target]) return await ctx.daddyshy.sendMessage(ctx.from, { text: '❌ ' + target + ' not in premium' }, { quoted: ctx.msg })
+  const old = db[target]
+  delete db[target]
+  _write(premiumFile, db)
+
+  try {
+    const usersFile = path.join(__dirname, 'premium-users.json')
+    let users = _read(usersFile, [])
+    if (Array.isArray(users)) {
+      users = users.filter(u => String(u) !== String(target))
+      _write(usersFile, users)
+    }
+  } catch (e) {}
+
+  await ctx.daddyshy.sendMessage(ctx.from, { text: '⛧ GIFT REVOKED\n\n🎁 ' + target + '\n👑 was: ' + ((old.tier || old.plan || 'unknown') + '').toUpperCase() + '\n\nNow on FREE.' }, { quoted: ctx.msg })
+}
+
 async function handle(command, args, ctx) {
   if (!command || !ctx || !ctx.daddyshy) return false
   const c = String(command).toLowerCase()
@@ -472,6 +575,8 @@ async function handle(command, args, ctx) {
     if (c === 'webhook') { await cmdWebhook(ctx, args); return true }
     if (c === 'webhooks') { await cmdWebhooks(ctx); return true }
     if (c === 'unwebhook') { await cmdUnwebhook(ctx, args); return true }
+    if (c === 'gift' || c === 'give') { await cmdGift(ctx, args); return true }
+    if (c === 'ungift') { await cmdUngift(ctx, args); return true }
     if (c === 'changelog' || c === 'updates' || c === 'version') { await cmdChangelog(ctx); return true }
   } catch (e) {
     console.error('[extras] handle ' + c + ':', e.message)
@@ -482,7 +587,7 @@ async function handle(command, args, ctx) {
 }
 
 module.exports = {
-  handle, startScheduler, startWebhooks,
+  handle, startScheduler, startWebhooks, cmdGift, cmdUngift,
   checkDaily, bumpDaily, getDailyStats,
   getStreak, getRefStats, getRefCode, registerRef,
   DAILY_CAP, PAYMENT, PRICES,

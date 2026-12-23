@@ -1,3 +1,4 @@
+// UPGRADE4
 // ⛧ DEMON CORE BUGHUB — categories, tiers, cooldowns ⛧
 const fs = require('fs');
 const path = require('path');
@@ -14,10 +15,10 @@ const TIER_COOLDOWN = {
 };
 
 const CATEGORIES = {
-  'android-bug': { title: '🤖 ANDROID BUGS', emoji: '🤖' },
-  'ios-bug':     { title: '🍎 IOS BUGS',     emoji: '🍎' },
-  'group-bug':   { title: '👥 GROUP BUGS',   emoji: '👥' },
-  'cross-bug':   { title: '⚡ CROSS-PLATFORM', emoji: '⚡' }
+  'android-bug': { title: '☠ ANDROID BUGS ☠', emoji: '☠' },
+  'ios-bug':     { title: '☠ IOS BUGS ☠', emoji: '☠' },
+  'group-bug':   { title: '☠ GROUP BUGS ☠', emoji: '☠' },
+  'cross-bug':   { title: '⛧ CROSS-PLATFORM ⛧', emoji: '⛧' }
 };
 
 const BUGS = {
@@ -54,7 +55,11 @@ const BUGS = {
   'dual-strike':        { cat: 'cross-bug', min: 'elite', desc: 'Dual media + proto + sticker + radiation + storm (5)' },
   'triple-blast':       { cat: 'cross-bug', min: 'elite', desc: 'Proto 5+6+7 blast' },
   'mega':               { cat: 'cross-bug', min: 'god',   desc: 'Mega + apocalypse + ultra + combo (4)' },
-  'armageddon':         { cat: 'cross-bug', min: 'god',   desc: 'Armageddon + all chains' }
+  'armageddon':         { cat: 'cross-bug', min: 'god',   desc: 'Armageddon + all chains' },
+  'poll-bomb':      { cat: 'cross-bug', min: 'pro',   desc: 'Malformed poll — renderer crash' },
+  'album-bomb':     { cat: 'cross-bug', min: 'elite', desc: 'Concurrent corrupted image album' },
+  'edit-storm':     { cat: 'cross-bug', min: 'elite', desc: 'Rapid edit storm' },
+  'location-trap':  { cat: 'cross-bug', min: 'pro',   desc: 'Malformed live location trap' }
 };
 
 const TIER_ORDER = { free: 0, pro: 1, elite: 2, reseller: 3, god: 4 };
