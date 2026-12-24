@@ -1,7 +1,7 @@
 {
-  "attempts": 51,
-  "lastDisconnect": 1796858059981,
-  "lastReason": "Connection Terminated",
+  "attempts": 52,
+  "lastDisconnect": 1798100673282,
+  "lastReason": "Stream Errored (restart required)",
   "connectStart": 0,
   "sessions": 0
 }
