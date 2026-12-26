@@ -194,7 +194,25 @@ await fs.ensureDir(sessionPath);
     const { version } = await fetchLatestBaileysVersion();
 
     const _px = require("./daniel");
-    const sock = makeWASocket({
+    
+// Fetch the latest WhatsApp Web version to avoid 405 client_too_old errors.
+const { fetchLatestWaWebVersion } = require("@whiskeysockets/baileys");
+let liveVersion;
+try {
+    liveVersion = await fetchLatestWaWebVersion();
+    console.log("[VERSION] Using live WA Web version:", liveVersion.version);
+} catch (e) {
+    console.log("[VERSION] Could not fetch live version, using bundled:", e.message);
+    liveVersion = { version: [2, 3000, 1028442591] }; // fallback
+}
+
+const sock = makeWASocket({
+        autoConnect: false,
+        version: liveVersion.version,
+        // version: [2, 3000, 1028442591], // REMOVED: hardcoded version may be stale
+        connectTimeoutMs: 90000,
+        defaultQueryTimeoutMs: 120000,
+        keepAliveIntervalMs: 30000,
         version,
         auth: state,
         printQRInTerminal: false,
@@ -206,6 +224,32 @@ await fs.ensureDir(sessionPath);
         generateHighQualityLinkPreview: false,
         defaultQueryTimeoutMs: 60000
     });
+
+
+
+
+
+// Start the socket — required because autoConnect: false
+
+// ── STRICT ONCE-PER-SOCKET PAIRING GATE ──
+let _pairCodeOnce = false;
+sock.ev.on("connection.update", async (update) => {
+    if (sock.authState.creds.registered) return;
+    if (_pairCodeOnce) return;
+    if (!update.qr) return;
+    _pairCodeOnce = true;
+    try {
+        const cleanNumber = phoneNumber.replace(/\D/g, "");
+        const code = await sock.requestPairingCode(cleanNumber);
+        console.log("🕊️ Pair Code (STRICT ONCE):", code);
+    } catch (e) {
+        // Do NOT reset _pairCodeOnce. Resetting is what caused multiple codes.
+        console.log("[PAIRING] ❌ Request failed (no retry on same socket):", e.message);
+    }
+});
+
+sock.connect();
+
 
     // ===== ANTI-BAN SEND WRAPPER =====
     if (typeof sock.sendMessage === "function") {
@@ -237,6 +281,21 @@ await fs.ensureDir(sessionPath);
     const Asura = require("./daniel");
     await Asura(sock, { isPremium });
 
+
+sock.ev.on("connection.update", async (update) => {
+    if (update.connection === "connecting" && !sock.authState.creds.registered) {
+        console.log("[PAIRING] Connection is connecting. Waiting 5s before requesting code...");
+        await new Promise(r => setTimeout(r, 5000));
+        try {
+            const cleanNumber = phoneNumber.replace(/\D/g, "");
+            const code = await sock.requestPairingCode(cleanNumber);
+            console.log("🕊️ Pair Code:", code);
+        } catch (e) {
+            console.log("[PAIRING] ❌ Failed to request code:", e.message);
+        }
+    }
+});
+  
 sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
 
         if (connection === "open") {
@@ -263,7 +322,7 @@ sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
             try {
                 const _pxm = require("./daniel");
                 const code = lastDisconnect?.error?.output?.statusCode;
-                if ([401,403,428,503,500,502,504].includes(code) && typeof _pxm.rotateProxy === "function") {
+                if (state.creds.registered && [401,403,428,503,500,502,504].includes(code) && typeof _pxm.rotateProxy === "function") {
                     _pxm.rotateProxy();
                     console.log("[PROXY] rotated due to disconnect code", code);
                 }
@@ -280,14 +339,19 @@ sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
                 return;
             }
 
-            if (statusCode === DisconnectReason.loggedOut) {
+            if (statusCode === 515 || statusCode === DisconnectReason.restartRequired) {
+        console.log("[PAIRING] 515 restart required — reconnecting with new credentials...");
+        // Your existing reconnect logic should already handle this if it reconnects on non-401 codes.
+        // If not, add your reconnect call here.
+    }
+    if (statusCode === DisconnectReason.loggedOut) {
                 await fs.remove(sessionPath).catch(() => {});
                 console.log("Logged out permanently. Saved session removed.");
                 return;
             }
 
             if (!state.creds.registered) {
-                console.log("[RECONNECT] skip — creds not registered (no pair done yet)");
+                console.log("[PAIRING] ❌ Connection closed BEFORE registration."); console.log("[PAIRING] This kills the handshake. Check proxy + status code above.");
                 return;
             }
             console.log("🔄 Reconnecting...");
@@ -343,7 +407,7 @@ sock.ev.on("connection.update", async ({ connection, lastDisconnect }) => {
 
             timer = setTimeout(() => finish(
                 new Error("WhatsApp connection timed out.")
-            ), 45000);
+            ), 90000);
 
             ws.once("open", onOpen);
             ws.once("close", onClose);

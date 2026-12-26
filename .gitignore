@@ -17,3 +17,19 @@ backups/
 owner.json
 sudo.json
 premium.json
+
+# WhatsApp / runtime data
+sessions/
+auth_info_baileys/
+*.log
+pairing.log
+vv-cache/
+
+# Dependencies
+node_modules/
+
+# Local backups created during fixes
+*.bak*
+*.backup*
+*.pre*
+*.v*bk*

@@ -1,7 +1,7 @@
 {
-  "attempts": 52,
-  "lastDisconnect": 1798100673282,
-  "lastReason": "Stream Errored (restart required)",
+  "attempts": 54,
+  "lastDisconnect": 1798228057931,
+  "lastReason": "QR refs attempts ended",
   "connectStart": 0,
   "sessions": 0
 }
